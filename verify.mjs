@@ -39,6 +39,10 @@ await invitation.req('card/offline/quote',{...v,quantity:48},false)
 await invitation.req('card/offline/intent',{...v,action:'sample',consent:false},false)
 await invitation.req('card/offline/intent',{...v,action:'sample'})
 assert.equal((await dash()).intents[0].payload.action,'sample')
+const latestSample=(await dash()).intents[0]
+await req('admin/intents/'+latestSample.id+'/reply',{approved:true,reply:'Which size do you need?'})
+assert.equal((await dash()).tasks.find(t=>t.source==='intent:'+latestSample.id).state,'done')
+assert.equal((await invitation.req('card/offline')).requests[0].reviewed,'Which size do you need?')
 await invitation.req('card/offline/conversation',{body:'stock?',consent:true})
 assert.ok((await req('admin/conversations')).threads[0].messages.at(-1).body.includes('47 cases'))
 const a='admin/dealers/'+gulf.dealer+'/activate'

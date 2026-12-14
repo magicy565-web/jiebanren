@@ -1710,7 +1710,7 @@ const SEED={
     "drafts": []
   }
 };
-const MAIL="<!doctype html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body style=\"margin:0;background:#f2f4ef;font:15px/1.55 Arial,sans-serif;color:#1b2d26\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td align=\"center\" style=\"padding:22px 10px\"><table role=\"presentation\" width=\"600\" style=\"width:100%;max-width:600px;background:#fff;border:1px solid #e0e6dd\" cellspacing=\"0\" cellpadding=\"0\"><tr><td style=\"padding:26px\"><table role=\"presentation\" width=\"100%\"><tr><td style=\"font-size:17px;font-weight:bold;color:#193d31\">Dealer Direct</td><td align=\"right\" style=\"font-size:10px;color:#6c7b71;letter-spacing:1px\">BUSINESS INVITATION</td></tr></table><p style=\"margin:24px 0 8px;color:#5e6f64;font-size:12px\">PREPARED FOR {{company}}</p><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td style=\"background:#193d31;color:#fff;padding:25px 23px\"><p style=\"font-size:10px;letter-spacing:2px;color:#cbea83;margin:0 0 10px\">YOUR NEXT CATEGORY</p><h1 style=\"font-size:30px;line-height:1.2;margin:0 0 14px\">{{title}}</h1><p style=\"font-size:14px;color:#d6e5db;margin:0\">{{copy}}</p></td></tr></table><p style=\"font-size:15px;font-weight:bold;margin:22px 0 6px\">A collection to explore</p><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">{{rows}}</table><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#f3f6ee;margin:16px 0\"><tr><td style=\"padding:13px 15px;font-size:13px;line-height:1.7;color:#345344\">01 &nbsp; Choose products<br>02 &nbsp; Estimate your margins and local delivery<br>03 &nbsp; Request a sample or trade quote</td></tr></table><p style=\"margin:20px 0 10px\"><a href=\"#preview\" data-preview-sku=\"\" style=\"background:#cbea83;color:#193d31;display:inline-block;padding:14px 22px;text-decoration:none;font-weight:bold;border-radius:6px\">Explore your collection</a></p><p style=\"font-size:12px;color:#65736a;margin:10px 0\">No account required to explore. No purchase is made by opening the card.</p><p style=\"font-size:11px;color:#65736a;background:#f7f8f4;padding:12px\">Demo only. Fictional stock, prices and terms. This is not a commercial commitment.</p><hr style=\"border:0;border-top:1px solid #dfe5dd;margin:20px 0 10px\"><p style=\"font-size:12px;color:#65736a;margin-bottom:0\">Demo Stone Supply (fictional sender) &middot; <a href=\"#preview\" data-preview-sku=\"\" data-optout=\"true\" style=\"color:#37594a\">Opt out</a></p></td></tr></table></td></tr></table></body></html>";
+const MAIL="<!doctype html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta charset=\"UTF-8\"></head>\n<body style=\"margin:0;font:15px/1.55 Arial,sans-serif;color:#1b322a;background:white\">\n<table width=\"100%\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\">\n<table style=\"max-width:634px;width:100%;text-align:left\" cellpadding=\"0\" cellspacing=\"0\" role=\"presentation\">\n<tr><td style=\"padding:24px 6%\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"padding-bottom:14px;border-bottom:2px solid #19523e\"><tr><td style=\"font-size:18px;letter-spacing:-.4px;font-weight:bold\">Dealer Direct</td><td align=\"right\" style=\"color:#466759;font-size:12px\">Tampa, Florida</td></tr></table>\n<p style=\"margin:22px 0 10px\">Hello {{company}} team,</p>\n<h1 style=\"color:#183f30;font-size:23px;letter-spacing:-.5px;line-height:1.25;margin:10px 0 12px\">{{title}}</h1>\n<p style=\"margin:0 0 18px;white-space:pre-line\">{{copy}}</p>\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">{{rows}}</table>\n<p style=\"border-top:1px solid #dae4dc;padding-top:17px\">Order by the case from Tampa. Enter your ZIP to check freight, compare margins or request a sample before you buy.</p>\n<p style=\"margin:20px 0\"><a href=\"#preview\" data-preview-sku=\"\" style=\"background:#155640;display:inline-block;padding:11px 19px;border-radius:5px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none\">Check delivered prices &rarr;</a></p>\n<p>Have a project in mind? Share the quantity and delivery ZIP so we can review your requirements.</p>\n<p>Dealer Direct<br><span style=\"font-size:13px;color:#617569\">Tampa supply team</span></p>\n<p style=\"font-size:12px;color:#64786e;border-top:1px solid #dae4dc;padding-top:14px\">Private demo from Demo Stone Supply. All prices, stock and terms are illustrative. &nbsp;<a href=\"#preview\" data-preview-sku=\"\" data-optout=\"true\" style=\"color:#37594a\">Opt out</a></p>\n</td></tr></table></td></tr></table></body></html>\n";
 
 const originalQuote=async(path,opts={})=>{const v=opts.body?JSON.parse(opts.body):null;const base='/api/'+(Demo.sample().mode==='s'?'space/':'card/')+'offline';let body,status=200;
       if(path===base&&!v)body=Demo.sample().data;
@@ -1749,7 +1749,28 @@ const Demo=(()=>{
  function reset(){try{localStorage.removeItem(key)}catch{}memory=null;location.assign('/')}
  const approved=id=>admin.spaces.find(x=>x.dealer===id&&x.state==='active')
  function sync(){
+  for(const d of [...admin.dealers,...threads])if(d.name?.endsWith(' (demo)'))d.name=d.name.slice(0,-7)
+  for(const t of admin.tasks)if(t.detail)t.detail=t.detail.replace(' (demo)','')
+  for(const i of admin.intents){
+   if(i.payload.action==='activation'&&!i.reviewed)i.automatic=approved(i.dealer)?'Dealer ordering is now available. Open your ordering space to request a purchase.':'Dealer access requires supplier approval.'
+   if(i.reviewed&&i.payload.action!=='activation'){
+    const t=admin.tasks.find(t=>t.source==='intent:'+i.id)
+    if(t)t.state='done'
+   }
+  }
+  if(store.warehouse.name==='Tampa demo warehouse')store.warehouse.name='Tampa, FL'
+  if(store.warehouse.source==='demo catalog')store.warehouse.source='演示目录'
   store.inventory=admin.inventory
+  // Do not keep a completed activation or fulfilled purchase in the pending queue.
+  const finished=new Set()
+  for(const t of admin.tasks){
+   const s=t.source||''
+   if(t.kind==='activation'&&approved(t.dealer)||s.startsWith('order:')&&find(admin.orders,s.slice(6))?.state!=='requested')t.state='done'
+   if(t.state==='done')finished.add(t.id)
+  }
+  for(const k of ['queue','plan'])ops[k]=ops[k].map(g=>({...g,actions:g.actions.filter(a=>!finished.has(a.id))})).filter(g=>g.actions.length)
+  ops.queue_total=ops.queue.length;ops.metrics.due_packages=ops.queue_total
+  for(const f of admin.followups)if(f.kind==='unanswered_request'&&approved(f.dealer)&&admin.intents.some(i=>f.source?.includes(i.id)&&i.payload.action==='activation'))f.state='done'
   const assigned=[]
   for(const z of map.zones){
    z.inside=z.distance_km<=find(map.hubs,z.hub).radius
@@ -1782,7 +1803,7 @@ const Demo=(()=>{
  }
  function mail(o){
   const company=find(admin.dealers,o.dealer).name.replace(' (demo)','')
-  const rows=o.proposal.skus.map(id=>find(admin.inventory,id)).filter(Boolean).map(p=>'<tr><td style="padding:12px 0;border-top:1px solid #e3e8df">'+escape(p.name)+'</td><td align="right" style="border-top:1px solid #e3e8df"><a style="color:#215a44" href="#preview" data-preview-sku="'+escape(p.id)+'">Explore</a></td></tr>').join('')
+  const rows=o.proposal.skus.map(id=>find(admin.inventory,id)).filter(Boolean).map(p=>'<tr><td style="padding:12px 0;border-top:1px solid #e3e8df"><strong style="font-size:14px">'+escape(p.name)+'</strong><br><span style="font-size:13px;color:#566c60">$'+p.cost.toFixed(2)+' / '+escape(p.unit)+' &middot; '+p.stock+' cases available</span></td><td align="right" style="border-top:1px solid #e3e8df"><a style="color:#215a44" href="#preview" data-preview-sku="'+escape(p.id)+'">Explore</a></td></tr>').join('')
   return MAIL.replace(/\{\{(company|title|copy|rows)\}\}/g,(_,k)=>({company:escape(company),title:escape(o.proposal.headline),copy:escape(o.proposal.rationale),rows})[k])
  }
  function task(dealer,kind,detail,source){
@@ -1930,7 +1951,7 @@ const Demo=(()=>{
     need(v.approved&&v.body.trim()&&t.pending.includes(v.parent),'请核验回复内容。')
     t.messages.push({id:uid(),parent:v.parent,channel:find(t.messages,v.parent).channel,body:v.body,author:'supplier',created})
     t.pending=t.pending.filter(x=>x!==v.parent)
-    for(const task of admin.tasks.filter(a=>a.dealer===dealer&&a.kind==='conversation_review'&&!t.pending.length))task.state='done'
+    for(const task of admin.tasks.filter(a=>a.dealer===dealer&&a.kind==='conversation_review'&&a.source?.split(':').slice(1).join(':')===v.parent))task.state='done'
     label='已在演示卡片中记录回复'
    }else if(op==='preview-email'||op==='import-email'){
     result={sender:v.raw.match(/^From:\s*(.*)/im)?.[1],subject:v.raw.match(/^Subject:\s*(.*)/im)?.[1],body:v.raw.split(/\r?\n\r?\n/).slice(1).join('\n'),fingerprint:v.raw}
@@ -1944,7 +1965,7 @@ const Demo=(()=>{
   }else if(kind==='tasks'){
    const t=find(admin.tasks,id);need(v.note.trim(),'请先填写处理结果。');dealer=t.dealer;t.state='done';t.note=v.note;label='已完成跟进 · '+v.note
   }else if(kind==='intents'){
-   const i=find(admin.intents,id);need(v.approved&&v.reply.trim());dealer=i.dealer;i.reviewed=v.reply;label='已审核客户申请答复'
+   const i=find(admin.intents,id);need(v.approved&&v.reply.trim());dealer=i.dealer;i.reviewed=v.reply;label='已答复'+({quote:'报价',sample:'样品',activation:'采购权限',question:'咨询'}[i.payload.action]||'客户')+'申请'
   }else if(kind==='followups'){
    const f=find(admin.followups,id);dealer=f.dealer
    if(v.action==='cancel')f.state='cancelled';else{need(v.due>now(),'请选择未来的时间。');f.due=v.due}

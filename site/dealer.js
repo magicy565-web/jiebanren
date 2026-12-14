@@ -80,6 +80,73 @@ function portalReady(){
   const refreshRequests=$('refresh-requests').onclick
   $('refresh-requests').onclick=async()=>{await refreshRequests();if(!s&&Demo.approved(origin.d.id))location.reload()}
  }
+ tradeLayout()
 }
 if(window===window.top)document.querySelector('.dealer-top').insertAdjacentHTML('beforeend','<a id="fallback-home" class="btn" href="/">Supplier view</a>')
 document.addEventListener('DOMContentLoaded',()=>{if(!$('main').classList.contains('hidden'))$('fallback-home')?.remove()})
+
+function orderStatus(state){
+ return {requested:'Awaiting review',reserved:'Stock reserved',shipped:'In transit',delivered:'Delivered',cancelled:'Cancelled',rejected:'Declined'}[state]||state
+}
+function requestLabel(action){
+ return {sample:'Sample request',quote:'Trade quote',activation:'Dealer application',question:'Product inquiry'}[action]||action
+}
+function drawEconomics(goods,freight,revenue,profit,qty){
+ const panel=document.querySelector('.dealer-profit'),metric=panel.querySelector('.metric')
+ let summary=$('landed-summary')
+ if(!summary){
+  summary=node('div');summary.id='landed-summary'
+  summary.innerHTML='<span>Delivered cost / case</span><strong></strong>'
+  document.querySelector('.breakdown').append(summary)
+  const chart=node('div');chart.id='cost-mix'
+  chart.innerHTML='<div class="cost-track" aria-hidden="true"><span></span><span></span><span></span></div><div class="cost-key"><span>Product</span><span>Freight</span><span>Gross profit</span></div>'
+  metric.after(chart)
+  metric.setAttribute('aria-live','polite')
+ }
+ const ready=profit!==null&&qty>0
+ summary.lastElementChild.textContent=ready?money((goods+freight)/qty):'—'
+ const chart=$('cost-mix')
+ chart.hidden=!ready||profit<0||!revenue
+ metric.classList.toggle('loss',ready&&profit<0)
+ if(!chart.hidden){
+  const nums=[goods,freight,profit]
+  Array.from(chart.firstElementChild.children).forEach((x,i)=>x.style.width=100*nums[i]/revenue+'%')
+  Array.from(chart.lastElementChild.children).forEach((x,i)=>x.textContent=['Product','Freight','Gross profit'][i]+' '+(100*nums[i]/revenue).toFixed(1)+'%')
+ }
+ if(ready&&profit<0)$('margin').textContent='Below cost by '+money(-profit/qty)+' per case'
+ const selectedSku=selected()
+ if($('trade-sku'))$('trade-sku').textContent=selectedSku.name
+}
+function tradeLayout(){
+ const left=document.querySelector('.dealer-range'),right=document.querySelector('.dealer-profit'),hero=document.querySelector('.dealer-hero')
+ left.querySelector('h2').textContent='Trade catalog'
+ left.querySelector(':scope > .muted').textContent='Select a product to see delivered costs. Prices are per case in USD.'
+ left.querySelector('.details h3').textContent='Local delivery'
+ right.querySelector('h2').textContent='Cost & margin'
+ right.querySelector('.eyebrow').textContent='Order estimate'
+ const current=right.querySelector(':scope > .muted');current.id='trade-sku';current.textContent=selected().name
+ const fields=right.querySelector('.fields'),postal=$('zip').closest('.field')
+ fields.after($('quote-help'));fields.append(postal)
+ right.querySelector('label[for=price]').textContent='Retail / case ($)'
+ $('price').max=100000
+ right.querySelector('label[for=zip]').textContent='Delivery ZIP'
+ $('eyebrow').textContent=(active?'Dealer account':'Trade invitation')+'   /   '+data.company
+ $('headline').textContent=active?'Local purchasing & fulfillment':data.headline
+ const address=node('aside',undefined,'trade-origin')
+ address.innerHTML=icon('building',22)+'<span><strong>Tampa, FL</strong><small>Local warehouse · USD</small></span>'
+ hero.append(address)
+ if(!active){
+  document.querySelector('.actionarea h3').textContent='Contact the supplier'
+  document.querySelector('.actionarea p').textContent='Samples and quotes are subject to supplier confirmation.'
+ }
+ const nav=document.querySelector('.dealer-steps')
+ const mark=()=>{
+  const current=location.hash||'#products'
+  for(const a of nav.querySelectorAll('a'))a.classList.toggle('current',a.hash===current)
+ }
+ mark();addEventListener('hashchange',mark)
+}
+
+function displayRef(id){
+ return ({'territory-fixture-order':'DEMO-01','territory-fixture-act':'DEMO-02'})[id]||id.slice(-8).toUpperCase()
+}

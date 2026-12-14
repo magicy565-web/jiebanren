@@ -15,21 +15,26 @@ function territorySelect(id){territorySelected=id;renderTerritory()}
 function territoryDistance(h,z){return z.distance_km}
 function territoryIn(z){return z.distance_km<=(territoryRadius??territoryCurrent()?.radius??0)}
 function territoryDraw(){const p=$('territory-map');p.replaceChildren();const h=territoryCurrent(),zs=visibleZones();if(!h){p.append(node('span','尚未配置海外仓，载入示例或添加真实区域。'));return}
- const svg=territorySvg('svg',{viewBox:p.clientWidth<500?'95 0 490 390':'0 0 700 390',role:'group','aria-label':'市场开发覆盖规划图'},p),defs=territorySvg('defs',{},svg);const pattern=territorySvg('pattern',{id:'territory-grid',width:35,height:35,patternUnits:'userSpaceOnUse'},defs);territorySvg('path',{d:'M35 0H0V35',fill:'none',stroke:'#35544c','stroke-width':.6},pattern);territorySvg('rect',{width:700,height:390,fill:'url(#territory-grid)'},svg);
+ const svg=territorySvg('svg',{viewBox:p.clientWidth<500?'95 0 490 390':'0 0 700 390',role:'group','aria-label':'市场开发覆盖规划图'},p),defs=territorySvg('defs',{},svg);const pattern=territorySvg('pattern',{id:'territory-grid',width:35,height:35,patternUnits:'userSpaceOnUse'},defs);territorySvg('path',{d:'M35 0H0V35',fill:'none',stroke:'#c4d6cb','stroke-width':.6},pattern);territorySvg('rect',{width:700,height:390,fill:'url(#territory-grid)'},svg);
  const r=territoryRadius??h.radius;const max=Math.max(h.radius,r,...zs.map(z=>z.distance_km),40);const factor=155/max*territoryZoom,cx=340,cy=190;
+ // Gulf shoreline for the sample warehouse. Scale the schematic in kilometres with the city points.
+ if(h.lat===27.95&&h.lon===-82.46){
+  const shore=territorySvg('g',{transform:'translate('+cx+' '+cy+') scale('+factor+')'},svg)
+  territorySvg('path',{d:'M-800 -800H-110L-90 -190 -70 -157 -38 -115 -28 -90 -19 -75 -26 -53 -31 -42 -34 -22 -35 -2 -30 14 -20 23 -16 25 -15 18 -18 13 -22 6 -23 -2 -15 -7 -10 -3 -11 2 -7 5 -2 1 3 1 4 13 0 20 -4 31 -12 39 -20 42 -17 52 -9 67 8 99 21 126 60 175 100 230 100 800H-800Z',fill:'#bedde8',stroke:'#9ec8d9','vector-effect':'non-scaling-stroke','stroke-width':1.5},shore)
+ }
  const project=z=>({x:cx+(z.lon-h.lon)*111.195*Math.cos(h.lat*Math.PI/180)*factor,y:cy-(z.lat-h.lat)*111.195*factor});
- for(const n of [r/2,r])territorySvg('circle',{cx,cy,r:n*factor,fill:n===r?'#5a9260':'none','fill-opacity':.16,stroke:'#9ec895','stroke-width':1,'stroke-dasharray':n===r?'6 5':'2 5'},svg);
- territoryTxt(svg,18,23,'海外仓周边市场',{fill:'#8eb5a6','font-size':10,'letter-spacing':1.8});territoryTxt(svg,18,40,'北 ↑ · 距离示意',{fill:'#8eb5a6','font-size':10});
- const plot=territorySvg('g',{},svg);for(const z of zs){const {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;territorySvg('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:territoryIn(z)?'#7da48a':'#516a63','stroke-width':1,'stroke-dasharray':'3 5'},plot)}
+ for(const n of [r/2,r])territorySvg('circle',{cx,cy,r:n*factor,fill:n===r?'#96c1a1':'none','fill-opacity':.16,stroke:'#588769','stroke-width':1,'stroke-dasharray':n===r?'6 5':'2 5'},svg);
+ territoryTxt(svg,18,23,'城市开发规划',{fill:'#537067','font-size':10,'letter-spacing':1.8});territoryTxt(svg,18,40,'北 ↑ · 直线距离示意',{fill:'#537067','font-size':10});
+ const plot=territorySvg('g',{},svg);for(const z of zs){const {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;territorySvg('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:territoryIn(z)?'#60907d':'#7c938b','stroke-width':1,'stroke-dasharray':'3 5'},plot)}
  // Plot the warehouse first; a co-located city is offset for clickability, with a leader line.
- territorySvg('rect',{x:cx-8,y:cy-8,width:16,height:16,rx:3,fill:'#cbea83',stroke:'#112e27','stroke-width':2},plot);
- territoryTxt(plot,cx+3,cy-21,'仓库',{fill:'#cbea83','font-size':14,'text-anchor':'middle'});
- let occupied=[];for(const z of zs){let {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;const ax=x,ay=y;if(Math.hypot(x-cx,y-cy)<10){x+=20;y+=16}const selected=z.id===territorySelected,col=!territoryIn(z)?'#80958e':z.active_count?'#70e2b8':'#eab879';const g=territorySvg('g',{class:'territory-point',role:'button',tabindex:0,'aria-label':z.name+' '+z.distance_km+' km','aria-pressed':selected},plot);if(x!==ax||y!==ay)territorySvg('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#9ab4a6'},g);territorySvg('circle',{cx:x,cy:y,r:18,fill:'transparent',class:'focus-ring',stroke:selected?'#f5f9ef':'transparent','stroke-width':1.5},g);territorySvg('circle',{cx:x,cy:y,r:selected?8:6,fill:col,stroke:'#152e2b','stroke-width':2},g);
- const left=x<cx||x>562,anchor=left?'end':'start',lx=x+(left?-17:17)
- let ly=y+(y<cy?-3:16);while(occupied.some(o=>Math.abs(o.x-lx)<105&&Math.abs(o.y-ly)<19))ly+=20
- occupied.push({x:lx,y:ly});territoryTxt(g,lx,ly,z.name,{fill:selected?'#fff':'#d8e7dc','font-size':selected?16:14,'font-weight':selected?700:500,'text-anchor':anchor,stroke:'#132e2b','stroke-width':3,'paint-order':'stroke'});
+ territorySvg('rect',{x:cx-8,y:cy-8,width:16,height:16,rx:3,fill:'#123e35',stroke:'#fff','stroke-width':2},plot);
+ territoryTxt(plot,cx+3,cy-21,'仓库',{fill:'#123e35','font-size':14,'text-anchor':'middle'});
+ let occupied=[];for(const z of zs){let {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;const ax=x,ay=y;if(Math.hypot(x-cx,y-cy)<10){x+=19;y+=17}const selected=z.id===territorySelected,col=!territoryIn(z)?'#879790':z.active_count?'#17875b':'#cf862e';const g=territorySvg('g',{class:'territory-point',role:'button',tabindex:0,'aria-label':z.name+' '+z.distance_km+' km','aria-pressed':selected},plot);if(x!==ax||y!==ay)territorySvg('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#9ab4a6'},g);territorySvg('circle',{cx:x,cy:y,r:18,fill:'transparent',class:'focus-ring',stroke:selected?'#997337':'transparent','stroke-width':1.5},g);territorySvg('circle',{cx:x,cy:y,r:selected?8:6,fill:col,stroke:'#fff','stroke-width':2},g);
+ const left=x<cx||x>555,anchor=left?'end':'start',lx=x+(left?-17:17)
+ let ly=y+(y<cy?-3:16);while(occupied.some(o=>o.anchor===anchor&&Math.abs(o.x-lx)<105&&Math.abs(o.y-ly)<19))ly+=20
+ occupied.push({x:lx,y:ly,anchor});territoryTxt(g,lx,ly,z.name,{fill:selected?'#132f24':'#2b483b','font-size':selected?16:14,'font-weight':selected?700:500,'text-anchor':anchor,stroke:'#fff','stroke-width':4,'paint-order':'stroke'});
  g.addEventListener('click',()=>territorySelect(z.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();territorySelect(z.id)}})}
- if(p.clientWidth<500)svg.querySelectorAll(':scope>text').forEach(t=>t.remove());const scale=50*factor;territorySvg('path',{d:`M${p.clientWidth<500?108:18} 340v5h${scale}v-5`,stroke:'#b3cabd',fill:'none','stroke-width':1.4},svg);territoryTxt(svg,p.clientWidth<500?108:18,333,'50 km',{fill:'#b3cabd','font-size':10});
+ if(p.clientWidth<500)svg.querySelectorAll(':scope>text').forEach(t=>t.remove());const scale=50*factor;territorySvg('path',{d:`M${p.clientWidth<500?108:18} 321v5h${scale}v-5`,stroke:'#506c61',fill:'none','stroke-width':1.4},svg);territoryTxt(svg,p.clientWidth<500?108:18,314,'50 km',{fill:'#506c61','font-size':10});
  $('territory-radius-label').textContent=`计划开发半径 ${r} km`;
 }
 function territoryMetric(parent,value,label,sub){const c=node('div',undefined,'territory-kpi');c.append(node('span',label),node('strong',value),node('small',sub));parent.append(c)}

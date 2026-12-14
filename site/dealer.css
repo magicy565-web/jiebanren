@@ -61,3 +61,118 @@
 .dealer-body #headline,.dealer-body #rationale,.dealer-body #eyebrow{overflow-wrap:anywhere}
 .dealer-body .dealer-top .brand .brand-mark{display:grid}
 @media(max-width:600px){.dealer-body .dealer-top .brand .brand-mark{width:29px;height:29px;border-radius:8px}.dealer-body .dealer-top .brand .brand-mark svg{width:22px;height:22px}.dealer-body .dealer-top .brand{gap:6px;font-size:17px}.dealer-body .dealer-top .portal-actions{gap:6px}}
+
+/* Trade assortment and landed cost */
+.dealer-body{background:#f5f7f6;color:#1a302a;font-variant-numeric:tabular-nums;--teal:#125342;--line:#dce4e0}
+.dealer-body .dealer-top{padding-block:17px;position:relative;isolation:isolate}
+.dealer-body .dealer-top:before{content:"";z-index:-1;position:absolute;inset:0 -100vmax;clip-path:inset(0);background:#163a30}
+.dealer-body{overflow-x:clip}
+.dealer-top .brand,.dealer-top .brand>span:last-child{color:#fff}
+.dealer-top .brand>span:last-child{color:#bcd1c6;font-size:10px;letter-spacing:1.4px}
+.dealer-body .dealer-top .brand-mark{border-radius:6px;background:#caef9f;color:#132f27;width:33px;height:33px}
+.dealer-body .portal-actions a{font-size:13px;border-radius:6px;min-height:34px}
+.dealer-body .portal-actions a.btn{background:none;border-color:#ffffff4a;color:#fafcfb}
+.dealer-body .portal-actions a.btn:hover{background:#ffffff21}
+.dealer-body .portal-actions a.primary{color:#14392e;background:#e5f9d3;border:0}
+.dealer-body .portal-actions a.primary:hover{background:#c9ebae}
+.dealer-body .notice{padding:13px 0 0;font-size:13px;margin:0;color:#67766f;line-height:1.45}
+.dealer-body .dealer-hero{padding:23px 0 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:5%;background:none;color:var(--ink);border:0;box-shadow:none;border-radius:0}
+.dealer-body .dealer-hero:after{display:none}
+.dealer-body .dealer-hero>div{width:min(76%,850px)}
+.dealer-body .dealer-hero h1{font-size:clamp(24px,2.15vw,33px);line-height:1.18;color:#152f27;max-width:none;letter-spacing:-.7px;font-weight:620;margin:8px 0}
+.dealer-body .dealer-hero #eyebrow,.dealer-body .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:#337056;font-weight:650}
+.dealer-body .dealer-hero p{color:#55665f;font-size:15px;line-height:1.55;max-width:790px}
+.trade-origin{display:flex;align-items:center;flex-shrink:0;gap:13px;color:#275541;padding-left:23px;border-left:1px solid #cfdcd5;line-height:1.5}
+.trade-origin strong,.trade-origin small{display:block}
+.trade-origin small{font-size:13px;color:#67766f}
+.dealer-body .dealer-steps{display:flex;flex-wrap:nowrap;gap:26px;padding:0;overflow-x:auto;border-bottom:1px solid #cedad3;margin-bottom:20px;scrollbar-width:thin}
+.dealer-body .dealer-steps a{white-space:nowrap;border:0;border-bottom:2px solid transparent;padding:10px 0 12px;font-weight:500;text-decoration:none;color:#55665d;font-size:14px}
+.dealer-body .dealer-steps a.current,.dealer-body .dealer-steps a:hover{border-color:var(--teal);color:var(--teal)}
+.dealer-body .dealer-wrap .layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:21px;align-items:start}
+.dealer-body .dealer-range,.dealer-body .dealer-profit,.dealer-body .section{padding:25px 27px;min-width:0;border-radius:9px;border:1px solid #d9e3dd}
+.dealer-body .dealer-range h2,.dealer-body .dealer-profit h2,.dealer-body .section h2{font-size:23px;letter-spacing:-.45px;font-weight:620;margin:6px 0}
+.dealer-body .dealer-range h2+p,.dealer-body .dealer-profit h2+p{margin:0 0 17px}
+.dealer-body .dealer-range .products{display:grid;gap:0;border-block:1px solid #dce4df}
+.dealer-body .dealer-range .product{border:0;border-bottom:1px solid #e1e8e4;display:grid;grid-template-columns:15px minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 15px;border-radius:0;box-shadow:none;line-height:1.3;text-align:left;transform:none;min-height:0}
+.dealer-body .dealer-range .product:last-child{border:0}
+.dealer-body .dealer-range .product:before{display:block;position:static;transform:none;content:"";box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:1px solid #aabfb2;background:white}
+.dealer-body .dealer-range .product:hover{background:#f7f9f7}
+.dealer-body .dealer-range .product[aria-pressed=true]{background:#edf5ef;border-color:#d4e6d9;box-shadow:inset 3px 0 #236349}
+.dealer-body .dealer-range .product[aria-pressed=true]:before{border:4.5px solid #206446}
+.dealer-body .dealer-range .product strong{font-size:16px;color:#1d362c;font-weight:580;display:block;letter-spacing:-.1px;margin:0 0 3px}
+.dealer-body .dealer-range .product .catalog-sku,.dealer-body .dealer-range .product .stock{font-size:13px;display:block;font-weight:400;color:#5c7166;letter-spacing:0;line-height:1.5;text-transform:none;margin:0;background:none;border:0;padding:0}
+.dealer-body .dealer-range .product .stock{color:#2b6946}
+.trade-rate{text-align:right}
+.dealer-body .spec-list{border:0;padding:0;margin:24px 0 15px}
+.dealer-body .spec-list h3{font-weight:600;margin-bottom:10px}
+.dealer-body .spec-list>div{font-size:14px;padding:9px 0;border-bottom:1px solid #e8eeea}
+.dealer-body .dealer-range .details{margin-top:22px}
+.dealer-body .dealer-profit .fields{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.dealer-profit .fields .field{margin:0;min-width:0}
+.dealer-body .field label{font-weight:520;font-size:13px;color:#43574e;margin-bottom:5px}
+.dealer-body .field input,.dealer-body .field select,.dealer-body .field textarea,.dealer-body .btn,.dealer-body .primary{border-radius:6px}
+.dealer-body .field input:not([type=checkbox]){padding:9px 10px;line-height:1.35;min-width:0;width:100%}
+.dealer-body #quote-help{font-size:13px;margin:7px 0 13px}
+.dealer-body .breakdown{display:grid;gap:0;padding:9px 0;border-radius:0;border:0;border-top:1px solid var(--line);background:none;margin:0 0 7px}
+.dealer-body .breakdown>div{padding:5px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#53655d}
+.dealer-body .breakdown strong{font-size:15px;font-weight:550;color:#233c32}
+.dealer-body .breakdown #landed-summary{border-top:1px dashed #d6e0da;padding-top:10px;margin-top:5px}
+.dealer-body .metric{background:#173f33;border-radius:7px;display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:end;margin:0;padding:17px 19px}
+.dealer-body .metric strong{font-size:30px;line-height:1.3;letter-spacing:-.6px;color:#def8b3;grid-row:2;margin:2px 0 0}
+.dealer-body .metric span:first-child{grid-column:1/-1}
+.dealer-body .metric.loss{background:#712f22}.dealer-body .metric.loss strong{color:#ffe6cd}
+.dealer-body #margin{margin-bottom:4px;text-align:right}
+#cost-mix{margin:17px 0}
+.cost-track{height:7px;border-radius:2px;display:flex;overflow:hidden;gap:1px}
+.cost-key{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-top:9px}
+.cost-key span{display:flex;align-items:center;gap:5px;font-size:12px;color:#43554e}
+.cost-key span:before{content:"";display:block;width:8px;height:8px;border-radius:2px}
+.cost-track span:nth-child(1),.cost-key span:nth-child(1):before{background:#3f6d5a}
+.cost-track span:nth-child(2),.cost-key span:nth-child(2):before{background:#cb974d}
+.cost-track span:nth-child(3),.cost-key span:nth-child(3):before{background:#98c76c}
+.dealer-body .actionarea{border-top:1px solid var(--line);padding:21px 0 0;background:transparent;margin-top:22px;border-radius:0}
+.dealer-body .dealer-profit #submit{font-size:15px;min-height:44px}
+.dealer-body .dealer-profit #submit:disabled{opacity:.6}
+.dealer-body #quote-help,.dealer-body .dealer-profit .metric~p,.dealer-body .spec-list p{font-size:13px}
+.dealer-body .btn,.dealer-body .primary{font-size:14px}
+@media(max-width:990px){
+ .dealer-body .dealer-range,.dealer-body .dealer-profit,.dealer-body .section{padding:20px}
+ .dealer-body .dealer-range .product{padding:14px 11px;gap:9px}
+ .dealer-body .dealer-range .product strong{font-size:15px}
+ .dealer-body .dealer-wrap,.dealer-body .dealer-top{padding-inline:20px}
+ .dealer-body .dealer-wrap .layout{gap:15px}
+}
+@media(max-width:810px){
+ .dealer-body .dealer-hero>div{width:100%}.trade-origin{display:none}
+ .dealer-body .dealer-wrap .layout{grid-template-columns:minmax(0,1fr)}
+ .dealer-body .dealer-hero{padding-block:18px 9px}
+ .dealer-body .dealer-steps{gap:19px;margin-bottom:14px}
+ .dealer-body .dealer-wrap,.dealer-body .dealer-top{padding-inline:14px}
+ .dealer-body .dealer-top{padding-block:12px}
+ .dealer-body .dealer-top .brand{font-size:17px}
+ .dealer-body .dealer-top .portal-actions a{font-size:12px;padding:7px 9px}
+ .dealer-body .dealer-top .portal-actions{gap:8px}
+ .dealer-body .dealer-hero p{font-size:14px}.dealer-body .notice{font-size:12px}
+ .dealer-body .dealer-range,.dealer-body .dealer-profit,.dealer-body .section{padding:17px}
+ .dealer-body .dealer-profit .fields{gap:8px}.dealer-body .dealer-range .product .stock{font-size:12px}
+ .dealer-body .dealer-range .product .catalog-sku{font-size:11px}
+ .dealer-body .metric{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:14px 16px}
+ .dealer-body .metric span:first-child{width:100%}
+ .dealer-body .dealer-range .product strong{font-size:14px}
+ .dealer-body .metric strong{font-size:26px}.dealer-body #margin{font-size:13px}
+}
+@media(max-width:420px){.dealer-body .dealer-top{gap:9px}.dealer-body .dealer-range .product{padding-inline:8px}.dealer-body .dealer-profit .fields{grid-template-columns:1fr 1.4fr}.dealer-profit .fields .field:last-child{grid-column:1/-1}}
+
+
+.dealer-body .dealer-top:before{display:none}
+.dealer-body .dealer-top{background:#163a30;box-shadow:0 0 0 100vmax #163a30;clip-path:inset(0 -100vmax)}
+.dealer-body .dealer-top .brand span:last-child{color:#c2d5cd}
+.dealer-body .dealer-steps{scrollbar-width:none}
+.dealer-body .dealer-steps::-webkit-scrollbar{display:none}
+@media(max-width:550px){
+ .dealer-body .dealer-top{flex-wrap:wrap;gap:9px}
+ .dealer-body .dealer-top .portal-actions:has(a+a){order:2;width:100%}
+ .dealer-body .dealer-steps{display:flex;gap:2px 17px;flex-wrap:wrap;overflow:visible}
+ .dealer-body .dealer-steps a{padding:8px 0 5px;font-size:13px}
+ .dealer-body .dealer-steps a.current{font-weight:650}
+}
