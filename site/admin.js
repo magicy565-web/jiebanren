@@ -104,7 +104,7 @@ function wizard(base){
   form.onsubmit=async e=>{
    e.preventDefault();values()
    if(step<3){for(const [key] of fields[step])if(!p[key]){form.elements[key].value='';form.elements[key].reportValidity();return}step++;render();return}
-   projectSwitch(p);openPage('operations');await refresh();msg('已保存经营目标。商品和客户仍是坦帕演示记录。')
+   projectSwitch(p);openPage('territory');await refresh();msg('已保存经营项目。可在生意地图选择具体国家和地区。')
   }
  }
  render()
@@ -444,6 +444,7 @@ switchLedger('partners')
 one('.company-head').innerHTML='<span>经销商</span><span>所在城市</span><span>合作阶段</span><span>最新进展</span><span>下一步</span><span></span>'
 const restoreFollower=id=>{selected=id;render();navigateStudio('followups');$('task-filter').value='selected';renderTasks();paintTaskNames()}
 function openCity(z){
+ markets.showWarehouse()
  $('territory-filter').value='all'
  territoryHub=z.hub;territorySelected=z.id;territoryRadius=null;territoryZoom=1
  navigateStudio('territory')
@@ -458,7 +459,7 @@ function paintMap(dealerId){
  const px=x=>(x-102)*100/536,py=y=>(y+51)*100/383
  const [,cx,cy]=marks.find(([n])=>n===areaSelected)
  const mapView='<svg class="market-line" viewBox="102 -51 536 383" preserveAspectRatio="none" aria-hidden="true"><path d="M351 124L'+cx+' '+cy+'" stroke-width="3.8" stroke="white" fill="none"/><path d="M351 124L'+cx+' '+cy+'" stroke-width="2.4" stroke="#155643" stroke-dasharray="6 3" fill="none"/></svg>'
- area.innerHTML='<div class="map-cap">坦帕湾 · 市场示意图</div><button class="enlarge" id="all-market" title="打开区域市场" aria-label="打开区域市场">'+icon('expand',18)+'</button>'+mapView
+ area.innerHTML='<div class="map-cap">坦帕湾 · 仓库示意图</div><button class="enlarge" id="all-market" title="打开仓库与配送" aria-label="打开仓库与配送">'+icon('expand',18)+'</button>'+mapView
  for(const [n,x,y] of marks){
   const z=areas.find(q=>q.name===n);if(!z)continue
   const point=action('',()=>{
@@ -618,6 +619,7 @@ function ledgerRows(items,filtered,goods){
 
 let mailDirty=false
 function onMailNavigation(name){
+ if(name!=='territory')markets.leave()
  if(!data)return
  if(name==='cards'){
   if(!one('.mail-desk')){renderLibrary();paintLibrary()}

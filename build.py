@@ -1,11 +1,12 @@
 """Compose the two private static previews from the supplied frontend and sample records."""
 from pathlib import Path
-import re, json, sys
+import re, json, sys, shutil
 sys.dont_write_bytecode=True
 from site_bay import make
 P=Path(__file__).parent
 D=P/'dist'
 D.mkdir(exist_ok=True)
+shutil.copytree(P/'geo',D/'geo',dirs_exist_ok=True)
 def src(f):return (P/f).read_text()
 def put(f,s):(D/f).write_text(s)
 def js(f):return '\n'+src(f)+'\n;\n'
@@ -14,6 +15,7 @@ def bundle(name,scripts):
  css=re.findall(r'<link rel="stylesheet" href="/([^"]+)">',html)
  html=re.sub(r'<link rel="stylesheet" href="/[^"]+">|<script src="/[^"]+" defer></script>','',html)
  style='\n'.join(src('static/'+n) for n in css)+'\n'+src('site/shared.css')+'\n'+src('site/'+name+'.css')
+ if name=='admin':style+='\n'+src('site/markets.css')
  put(name+'.css',style)
  html=html.replace('</head>',f'<meta name="robots" content="noindex,nofollow"><link rel="icon" href="/brand.svg"><link rel="stylesheet" href="/{name}.css"></head>')
  html=html.replace('</body>',f'<script src="/review.js"></script><script src="/{name}.js"></script></body>')
@@ -60,7 +62,10 @@ def bundle(name,scripts):
   code=code.replace("typeof checkoutReady!=='function'||!checkoutReady()","typeof checkoutReady!=='function'||(isNeutral()&&!checkoutReady())")
   code=code.replace("else{$('help').classList.add('hidden')}","else{$('help').classList.remove('hidden')}")
   code=code.replace("o.id.slice(-8).toUpperCase()","displayRef(o.id)").replace("r.id.slice(-8).toUpperCase()","displayRef(r.id)")
- put(name+'.js',code+js('site/'+name+'.js'))
+ if name=='admin':
+  html=html.replace('区域市场','生意地图')
+  code=code.replace("territory:'区域市场'","territory:'生意地图'").replace("renderTerritory()}catch(e){msg(e.message,true)}","renderTerritory();markets.load()}catch(e){msg(e.message,true)}")
+ put(name+'.js',code+js('site/'+name+'.js')+(js('site/markets.js') if name=='admin' else ''))
  put('index.html' if name=='admin' else 'dealer.html',html)
 put('brand.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#cbea83"/>'+src('static/admin.html').split('<svg viewBox="0 0 40 40">')[1].split('</svg>')[0].replace('currentColor','#142d25')+'</svg>')
 put('bay.svg',make())

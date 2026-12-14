@@ -1989,7 +1989,7 @@ const Demo=(()=>{
    if(id==='hub'){result=find(map.hubs,v.id);if(!result){result={id:uid(),mode:'demo'};map.hubs.push(result)}Object.assign(result,v)}
    if(id==='zone'){
     const h=find(map.hubs,v.hub),rad=Math.PI/180
-    const km=Math.hypot((v.lat-h.lat)*111.2,(v.lon-h.lon)*111.2*Math.cos(rad*h.lat))
+    const km=12742*Math.asin(Math.min(1,Math.sqrt(Math.sin((v.lat-h.lat)*rad/2)**2+Math.cos(h.lat*rad)*Math.cos(v.lat*rad)*Math.sin((v.lon-h.lon)*rad/2)**2)))
     result={...v,id:uid(),state:'running',distance_km:+km.toFixed(1),dealers:[]};map.zones.push(result)
    }
    if(id==='actions')Object.assign(find(map.actions,op),{state:'done',note:v.note})
