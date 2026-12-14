@@ -4,7 +4,7 @@ const Demo=(()=>{
  const find=(items,id)=>items.find(x=>x.id===id), need=(v,t='请先核对内容并勾选确认。')=>{if(!v)throw Error(t)}
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  let state,db,admin,store,ops,map,threads,memory
- const query=new URLSearchParams(location.search),spaceMode=query.get('space'),invite=query.get('offer')
+ const query=new URLSearchParams(location.search),spaceMode=query.get('space')||(location.pathname==='/store.html'?SEED['/api/admin/dashboard'].spaces[0].token:null),invite=query.get('offer')
  const route=spaceMode?'s':'c',handler=spaceMode||invite||SEED['/api/admin/dashboard'].offers[0].token
  function start(){
   db=structuredClone(SEED)
@@ -124,10 +124,10 @@ const Demo=(()=>{
   const o=find(admin.orders,id),p=find(admin.inventory,o.quote.sku),f=store.fulfillments.find(r=>r.order_id===id)
   const next={requested:{reserve:'reserved',cancel:'cancelled'},reserved:{ship:'shipped',cancel:'cancelled'},shipped:{deliver:'delivered'}}[o.state]?.[action]
   need(next,'订单状态已变化，请刷新。')
-  if(action==='reserve'){need(p.stock>=o.quote.quantity,'库存不足，请调整订单。');p.stock-=o.quote.quantity}
+  if(action==='reserve'){if(f)need(p.stock-Network.policy(p.id).buffer>=o.quote.quantity,'扣除保护库存后余量不足，请核对供货设置。');need(p.stock>=o.quote.quantity,'库存不足，请调整订单。');p.stock-=o.quote.quantity}
   if(action==='ship'&&f){need(v.approved&&v.carrier.trim()&&v.tracking.trim());Object.assign(f,{tracking:v.tracking,carrier:v.carrier})}
   if(action==='cancel'&&o.state==='reserved')p.stock+=o.quote.quantity
-  o.state=next;if(f)f.state=next
+  o.state=next;if(f)f.state=next;(o.history??=[]).push({state:next,at:now()})
   for(const t of admin.tasks.filter(t=>t.source==='order:'+id))t.state='done'
   save(({reserve:'已预留库存',ship:'已模拟发货',cancel:'已取消演示订单',deliver:'已模拟签收'})[action],o.dealer)
  }
@@ -145,7 +145,7 @@ const Demo=(()=>{
   if(['quote','help','quote-ticket'].includes(part)){
    const result=await originalQuote('/api/'+(route==='s'?'space':'card')+'/offline/'+part,{body:JSON.stringify(v)})
    const r=await result.json();need(result.ok,r.error)
-   if(part==='quote-ticket'){r.id=id;r.quote=ask(product,v);state.tickets[id]={...r,dealer};save()}
+   if(part==='quote-ticket'){Network.validate(product.id,dealer,v.quantity);for(const [key,t] of Object.entries(state.tickets))if(t.expires<=now())delete state.tickets[key];r.id=id;r.quote=ask(product,v);state.tickets[id]={...r,dealer};save()}
    return r
   }
   if(part==='optout'){d.suppressed=true;for(const t of threads.filter(t=>t.dealer===d.id))t.available=false;for(const o of admin.offers.filter(o=>o.dealer===d.id))o.state='revoked';save('客户已选择停止接收邀请',dealer);return {id}}
@@ -167,7 +167,11 @@ const Demo=(()=>{
    need(!neutral||tk&&tk.dealer===dealer&&tk.expires>now()&&v.neutral,'Create a new quote first.')
    const quote=neutral?tk.quote:ask(product,v),p=find(s.data.products,quote.sku)
    need(p&&quote.total_cents!==null&&ask(p,quote).total_cents===quote.total_cents,'Stock or prices changed. Refresh your quote.')
-   if(neutral){delete state.tickets[v.quote_id];store.fulfillments.unshift({dealer,reference:v.reference,order_id:id,state:'requested'})}
+   if(neutral){
+    Network.validate(quote.sku,dealer,quote.quantity)
+    const sale=Network.bridge(v.request_id,dealer)
+    if(sale)Network.bind(sale,{id,quote})
+    delete state.tickets[v.quote_id];store.fulfillments.unshift({dealer,reference:v.reference,order_id:id,state:'requested'})}
    admin.orders.unshift({dealer,id,space:origin.id,quote,state:'requested',created,fulfillment_mode:neutral?'neutral':null})
    task(dealer,'order','请核对 '+quote.name+' × '+quote.quantity,'order:'+id);save(neutral?'收到中性代发申请':'收到采购申请',dealer)
   }else throw Error('Unavailable in demo mode.')

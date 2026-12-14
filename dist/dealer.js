@@ -63,6 +63,7 @@ function portalReady(){
  top.querySelector('.badge').remove()
  const links=node('nav',undefined,'portal-actions')
  function anchor(parent,label,url,cl=''){const a=node('a',label,cl);a.href=url;parent.append(a);return a}
+ if(s)anchor(links,'My stores','/store.html?space='+s.token,'primary')
  if(!active&&s)anchor(links,'Open ordering space','/dealer.html?space='+s.token,'primary')
  if(active&&offer)anchor(links,'View invitation','/dealer.html?offer='+offer.token,'btn')
  if(window===window.top)anchor(links,'Supplier view','/','btn')

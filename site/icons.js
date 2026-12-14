@@ -1,4 +1,7 @@
 const symbols={
+ distribution:'M3 3h18l1 6c0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0ZM4 12v9h16v-9M9 21v-6h6v6',
+ sync:'M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6',
+ export:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
  operations:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  overview:'M3 20V4M3 20H21M8 16v-6M13 16V5M18 16v-4',
  followups:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4',

@@ -262,6 +262,7 @@ function mailEditor(id){
  }
 }
 function paintLibrary(){
+ if(studioPage==='distribution')supplyDesk.render()
  const lib=$('card-library');if(!data||!lib)return
  lib.className='mail-library'
  const first=one('.library-card',lib)
@@ -294,7 +295,7 @@ function paintLibrary(){
 document.addEventListener('click',e=>{
  const a=e.target.closest('a[href]');if(!a)return
  const h=a.getAttribute('href')
- if(h.startsWith('blob:')||h.startsWith('/dealer.html')||h.startsWith('#'))return
+ if(h.startsWith('blob:')||h.startsWith('/dealer.html')||h.startsWith('/store.html')||h.startsWith('#'))return
  e.preventDefault()
  if(h.startsWith('/api/admin/offers/')&&h.endsWith('/preview'))mailPreview(h.split('/')[4])
  else if(/^\/[sc]\//.test(h))portal(h.slice(3),h.startsWith('/s/'))
@@ -754,3 +755,5 @@ function prepareOrder(o){
  }
 }
 
+
+addEventListener('pageshow',e=>{if(e.persisted){closeLayer();Demo.read();refresh()}})

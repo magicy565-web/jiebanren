@@ -1,4 +1,4 @@
-"""Compose the two private static previews from the supplied frontend and sample records."""
+"""Compose the private static previews from the supplied frontend and sample records."""
 from pathlib import Path
 import re, json, sys, shutil
 sys.dont_write_bytecode=True
@@ -15,7 +15,7 @@ def bundle(name,scripts):
  css=re.findall(r'<link rel="stylesheet" href="/([^"]+)">',html)
  html=re.sub(r'<link rel="stylesheet" href="/[^"]+">|<script src="/[^"]+" defer></script>','',html)
  style='\n'.join(src('static/'+n) for n in css)+'\n'+src('site/shared.css')+'\n'+src('site/'+name+'.css')
- if name=='admin':style+='\n'+src('site/markets.css')
+ if name=='admin':style+='\n'+src('site/markets.css')+'\n'+src('site/supply.css')
  put(name+'.css',style)
  html=html.replace('</head>',f'<meta name="robots" content="noindex,nofollow"><link rel="icon" href="/brand.svg"><link rel="stylesheet" href="/{name}.css"></head>')
  html=html.replace('</body>',f'<script src="/review.js"></script><script src="/{name}.js"></script></body>')
@@ -65,10 +65,14 @@ def bundle(name,scripts):
  if name=='admin':
   html=html.replace('区域市场','生意地图')
   code=code.replace("territory:'区域市场'","territory:'生意地图'").replace("renderTerritory()}catch(e){msg(e.message,true)}","renderTerritory();markets.load()}catch(e){msg(e.message,true)}")
- put(name+'.js',code+js('site/'+name+'.js')+(js('site/markets.js') if name=='admin' else ''))
+ put(name+'.js',code+js('site/'+name+'.js')+(js('site/markets.js')+js('site/supply.js') if name=='admin' else ''))
  put('index.html' if name=='admin' else 'dealer.html',html)
 put('brand.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#cbea83"/>'+src('static/admin.html').split('<svg viewBox="0 0 40 40">')[1].split('</svg>')[0].replace('currentColor','#142d25')+'</svg>')
 put('bay.svg',make())
-put('review.js','const SEED='+src('fixtures/data.json')+';\nconst MAIL='+json.dumps(src('fixtures/mail.html'))+';\n'+js('fixtures/quote.js')+js('site/demo.js')+js('site/icons.js'))
+put('review.js','const SEED='+src('fixtures/data.json')+';\nconst MAIL='+json.dumps(src('fixtures/mail.html'))+';\n'+js('fixtures/quote.js')+js('site/demo.js')+js('site/icons.js')+js('site/network.js'))
 bundle('admin',['admin','studio','research','communication','commerce','territory','operations'])
 bundle('dealer',['dealer','conversation','checkout'])
+
+put('store.html',src('site/store.html'))
+put('store.js',src('site/store.js'))
+put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('site/store.css'))

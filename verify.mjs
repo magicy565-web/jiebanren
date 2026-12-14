@@ -5,7 +5,7 @@ import vm from 'node:vm'
 const read=f=>readFileSync('dist/'+f,'utf8')
 const html=read('index.html'),dealer=read('dealer.html')
 const pages=Array.from(html.matchAll(/data-page="([^"]+)"/g),m=>m[1])
-assert.equal(pages.length,12)
+assert.equal(pages.length,13)
 for(const name of pages)assert.ok(html.includes('data-nav="'+name+'"')&&html.includes('value="'+name+'"'))
 for(const page of [html,dealer]){
  assert.ok(!/<img\b|PLACEHOLDER_IMAGE|__PREVIEW_SKU__/.test(page))
@@ -15,8 +15,8 @@ for(const page of [html,dealer]){
 const memory=new Map()
 function context(search=''){
  const ctx=vm.createContext({structuredClone,Blob,URLSearchParams,location:{search},localStorage:{getItem:key=>memory.get(key),setItem:(key,v)=>memory.set(key,v)},window:{}})
- vm.runInContext(read('review.js')+';window.demo=Demo',ctx)
- return {demo:ctx.window.demo,async req(path,v,ok=true){
+ vm.runInContext(read('review.js')+';window.demo=Demo;window.net=Network',ctx)
+ return {net:ctx.window.net,demo:ctx.window.demo,async req(path,v,ok=true){
   const r=await ctx.window.fetch('/api/'+path,v?{body:JSON.stringify(v)}:{})
   const payload=await r.json()
   assert.equal(r.ok,ok,path+': '+payload.error)
@@ -68,7 +68,7 @@ await req('admin/territory/hub',{...hub,radius:40})
 assert.equal((await req('admin/territory')).zones.filter(z=>z.inside).length,3)
 await req('admin/operations/settings',{goal:'Verify the mobile demo',state:'paused',capacity:3,interval_minutes:30})
 assert.equal((await req('admin/operations')).policy.state,'paused')
-console.log('PASS | 12 routes and mobile options, unique IDs, per-dealer mail, SKU links, margins, ZIP & stock bounds, consent, messages, activation, checkout, duplicate rejection, reservation, shipping, returns to inventory, radius and planning settings.')
+console.log('PASS | 13 routes and mobile options, unique IDs, per-dealer mail, SKU links, margins, ZIP & stock bounds, consent, messages, activation, checkout, duplicate rejection, reservation, shipping, returns to inventory, radius and planning settings.')
 const directory=JSON.parse(read('geo/directory.json'))
 assert.equal(directory.US[3].FL[3],'佛罗里达州')
 assert.ok(directory.CA[3].ON)
@@ -79,3 +79,45 @@ assert.ok(cities.find(x=>x[0]==='Tampa'&&x[1]>27&&x[2]<-82))
 assert.ok(cities.find(x=>x[0]==='Miami'))
 assert.ok(html.includes('生意地图'))
 console.log('PASS | offline market directory, geography and map routing')
+
+const sc=context('?space='+d.spaces[0].token),n=sc.net,sd=sc.demo
+const dealerId=sd.sample().d.id,sku='coping'
+n.db().shops.push({dealer:dealerId,id:'store1'},{dealer:dealerId,id:'store2'})
+const item={shop:'store1',sku,code:'POOL',live:true,auto:true,margin:25,retail:12500,zip:'33602'}
+n.db().listings.push(item)
+assert.equal(n.quote(item).status,'Listed')
+assert.ok(n.quote(item).retail*.75>=n.quote(item).cost)
+const batch=n.parseOrders('"order_id","store_sku","quantity","unit_price","zip"\na1,POOL,1,130,33602\nA1,POOL,1,130,33602\nB2,MISSING,1,130,33602','store1')
+assert.ok(batch[1].duplicate)
+const sale=batch[0]
+n.db().sales.push(sale)
+assert.equal(n.check(batch[2]).issue,'Link SKU')
+assert.ok(n.parseOrders('a1,POOL,1,130,33602','store1')[0].duplicate)
+assert.ok(!n.parseOrders('a1,POOL,1,130,33602','store2')[0].duplicate)
+assert.throws(()=>n.parseOrders('bad,POOL,-1,130,33602','store1'))
+assert.equal(n.check({...sale,zip:'00000'}).issue,'Check delivery ZIP')
+assert.equal(n.check({...sale,retail:2}).issue,'Below cost')
+assert.equal(n.check({...sale,qty:900}).issue,'Insufficient stock')
+n.db().stock[sku]={buffer:44,enabled:true}
+n.db().access[dealerId]=false
+assert.equal(n.check(sale).issue,'On hold')
+n.db().access[dealerId]=true
+assert.equal(n.inventory(sku,dealerId).available,1)
+sd.save()
+const tk=await sc.req('space/offline/quote-ticket',{...v,quantity:1,retail_price:130})
+const body={...t,request_id:sale.id,quote_id:tk.id}
+const result=await sc.req('space/offline/checkout',body)
+assert.equal(n.db().sales[0].order,result.id)
+assert.equal(n.inventory(sku,dealerId).available,0)
+await sc.req('space/offline/checkout',body,false)
+await sc.req('space/offline/quote-ticket',{...v,quantity:1},false)
+await req('admin/orders/'+result.id,{action:'reserve'})
+sd.read();assert.equal(n.inventory(sku,dealerId).available,0)
+await req('admin/orders/'+result.id,{action:'cancel'})
+sd.read();assert.equal(n.inventory(sku,dealerId).available,1)
+assert.equal(n.findOrder(result.id).state,'cancelled')
+console.log('PASS | CSV, multi-store IDs, margin, holds, stock buffer, checkout binding, reservation, cancellation')
+
+const orderSet=[{...sale,order:null,retail:9000},{...sale,order:null},{...sale,order:null}]
+assert.deepEqual(Array.from(n.plan(orderSet,15),a=>a.issue),['Low margin','','Batch stock limit'])
+console.log('PASS | batch minimum margin and combined stock gate')

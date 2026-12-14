@@ -1726,7 +1726,7 @@ const Demo=(()=>{
  const find=(items,id)=>items.find(x=>x.id===id), need=(v,t='请先核对内容并勾选确认。')=>{if(!v)throw Error(t)}
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  let state,db,admin,store,ops,map,threads,memory
- const query=new URLSearchParams(location.search),spaceMode=query.get('space'),invite=query.get('offer')
+ const query=new URLSearchParams(location.search),spaceMode=query.get('space')||(location.pathname==='/store.html'?SEED['/api/admin/dashboard'].spaces[0].token:null),invite=query.get('offer')
  const route=spaceMode?'s':'c',handler=spaceMode||invite||SEED['/api/admin/dashboard'].offers[0].token
  function start(){
   db=structuredClone(SEED)
@@ -1846,10 +1846,10 @@ const Demo=(()=>{
   const o=find(admin.orders,id),p=find(admin.inventory,o.quote.sku),f=store.fulfillments.find(r=>r.order_id===id)
   const next={requested:{reserve:'reserved',cancel:'cancelled'},reserved:{ship:'shipped',cancel:'cancelled'},shipped:{deliver:'delivered'}}[o.state]?.[action]
   need(next,'订单状态已变化，请刷新。')
-  if(action==='reserve'){need(p.stock>=o.quote.quantity,'库存不足，请调整订单。');p.stock-=o.quote.quantity}
+  if(action==='reserve'){if(f)need(p.stock-Network.policy(p.id).buffer>=o.quote.quantity,'扣除保护库存后余量不足，请核对供货设置。');need(p.stock>=o.quote.quantity,'库存不足，请调整订单。');p.stock-=o.quote.quantity}
   if(action==='ship'&&f){need(v.approved&&v.carrier.trim()&&v.tracking.trim());Object.assign(f,{tracking:v.tracking,carrier:v.carrier})}
   if(action==='cancel'&&o.state==='reserved')p.stock+=o.quote.quantity
-  o.state=next;if(f)f.state=next
+  o.state=next;if(f)f.state=next;(o.history??=[]).push({state:next,at:now()})
   for(const t of admin.tasks.filter(t=>t.source==='order:'+id))t.state='done'
   save(({reserve:'已预留库存',ship:'已模拟发货',cancel:'已取消演示订单',deliver:'已模拟签收'})[action],o.dealer)
  }
@@ -1867,7 +1867,7 @@ const Demo=(()=>{
   if(['quote','help','quote-ticket'].includes(part)){
    const result=await originalQuote('/api/'+(route==='s'?'space':'card')+'/offline/'+part,{body:JSON.stringify(v)})
    const r=await result.json();need(result.ok,r.error)
-   if(part==='quote-ticket'){r.id=id;r.quote=ask(product,v);state.tickets[id]={...r,dealer};save()}
+   if(part==='quote-ticket'){Network.validate(product.id,dealer,v.quantity);for(const [key,t] of Object.entries(state.tickets))if(t.expires<=now())delete state.tickets[key];r.id=id;r.quote=ask(product,v);state.tickets[id]={...r,dealer};save()}
    return r
   }
   if(part==='optout'){d.suppressed=true;for(const t of threads.filter(t=>t.dealer===d.id))t.available=false;for(const o of admin.offers.filter(o=>o.dealer===d.id))o.state='revoked';save('客户已选择停止接收邀请',dealer);return {id}}
@@ -1889,7 +1889,11 @@ const Demo=(()=>{
    need(!neutral||tk&&tk.dealer===dealer&&tk.expires>now()&&v.neutral,'Create a new quote first.')
    const quote=neutral?tk.quote:ask(product,v),p=find(s.data.products,quote.sku)
    need(p&&quote.total_cents!==null&&ask(p,quote).total_cents===quote.total_cents,'Stock or prices changed. Refresh your quote.')
-   if(neutral){delete state.tickets[v.quote_id];store.fulfillments.unshift({dealer,reference:v.reference,order_id:id,state:'requested'})}
+   if(neutral){
+    Network.validate(quote.sku,dealer,quote.quantity)
+    const sale=Network.bridge(v.request_id,dealer)
+    if(sale)Network.bind(sale,{id,quote})
+    delete state.tickets[v.quote_id];store.fulfillments.unshift({dealer,reference:v.reference,order_id:id,state:'requested'})}
    admin.orders.unshift({dealer,id,space:origin.id,quote,state:'requested',created,fulfillment_mode:neutral?'neutral':null})
    task(dealer,'order','请核对 '+quote.name+' × '+quote.quantity,'order:'+id);save(neutral?'收到中性代发申请':'收到采购申请',dealer)
   }else throw Error('Unavailable in demo mode.')
@@ -2014,6 +2018,9 @@ const Demo=(()=>{
 ;
 
 const symbols={
+ distribution:'M3 3h18l1 6c0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0ZM4 12v9h16v-9M9 21v-6h6v6',
+ sync:'M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6',
+ export:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
  operations:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  overview:'M3 20V4M3 20H21M8 16v-6M13 16V5M18 16v-4',
  followups:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4',
@@ -2042,5 +2049,94 @@ const symbols={
  edit:'M4 16L17 3l4 4-13 13-5 1ZM14 6l4 4M13 21h8'
 }
 function icon(k,size=19){return '<svg class="symbol" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>'}
+
+;
+
+
+// Local distribution state extends the existing review fixture. Money is held in cents.
+const Network=(()=>{
+ const db=()=>Demo.state.distribution??={shops:[],listings:[],sales:[],cases:[],stock:{},access:{}}
+ const commerce=()=>Demo.state.db['/api/admin/commerce']
+ const usd=c=>c==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100)
+ const policy=sku=>db().stock[sku]||{enabled:true,buffer:0}
+ const terms=d=>commerce().terms.find(t=>t.dealer===d)?.discount_bps||0
+ const enabled=d=>!!Demo.approved(d)&&db().access[d]!==false
+ const list=(shop,sku)=>db().listings.find(l=>l.shop===shop&&l.sku===sku)
+ const shop=id=>Demo.find(db().shops,id)
+ const findOrder=id=>Demo.find(Demo.data.orders,id)
+ const delivery=id=>commerce().fulfillments.find(f=>f.order_id===id)
+ const canSell=(sku,d)=>enabled(d)&&policy(sku).enabled
+ const pendingCases=sku=>Demo.data.orders.filter(o=>o.fulfillment_mode&&o.state==='requested'&&o.quote.sku===sku).reduce((a,o)=>a+o.quote.quantity,0)
+ const supply=p=>policy(p.id).enabled?Math.max(0,p.stock-policy(p.id).buffer-pendingCases(p.id)):0
+ const inventory=(sku,d)=>{
+  const p=Demo.find(Demo.data.inventory,sku)
+  if(!p)return null
+  return {...p,pending:pendingCases(sku),available:enabled(d)?supply(p):0,cents:Math.round(p.cost*(10000-terms(d))/100)}
+ }
+ function calc(p,n,zip){
+  const sh=commerce().warehouse.shipping
+  if(!p||!Number.isInteger(n)||n<1)return {}
+  const goods=n*p.cents,freight=/^\d{5}$/.test(zip)&&sh.demo_zip_prefixes.includes(zip.slice(0,3))?Math.round(100*(sh.base_per_order+n*p.shipping_per_unit)):null
+  return {goods,freight,cost:freight==null?null:goods+freight}
+ }
+ function quote(l){
+  const p=inventory(l.sku,shop(l.shop).dealer),cost=calc(p,1,l.zip).cost
+  const retail=l.auto&&cost!=null?Math.ceil(cost*100/(100-l.margin)):l.retail
+  const status=!l.live?'Draft':!canSell(l.sku,shop(l.shop).dealer)?'On hold':p.available<1?'Out of stock':cost==null||retail<cost||retail>10000000?'Review price':'Listed'
+  return {p,cost,retail,status}
+ }
+ function check(s){
+  const l=db().listings.find(x=>x.shop===s.shop&&x.code===s.code)
+  if(!l)return {issue:'Link SKU'}
+  const {p,status}=quote(l),q=calc(p,s.qty,s.zip)
+  let issue=status==='Listed'?'':status==='Draft'?'Publish draft':status
+  if(!issue&&s.qty>p.available)issue='Insufficient stock'
+  if(!issue&&q.cost==null)issue='Check delivery ZIP'
+  if(!issue&&s.retail*s.qty<q.cost)issue='Below cost'
+  return {...q,l,p,issue}
+ }
+ const isRef=v=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(v)
+ function parseOrders(raw,shopId){
+  const seen=new Set(db().sales.filter(x=>x.shop===shopId).map(x=>x.ref))
+  const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(x=>x.trim())
+  if(lines[0]?.toLowerCase().replace(/[\s"]/g,'')==='order_id,store_sku,quantity,unit_price,zip')lines.shift()
+  if(!lines.length||lines.length>200)throw Error('Include 1–200 order rows.')
+  return lines.map((line,i)=>{
+   const cells=line.split(',').map(x=>x.trim().replace(/^"(.*)"$/,'$1'))
+   const [ref,code,q,price,zip]=cells
+   if(cells.length!==5||!isRef(ref)||!isRef(code)||!/^\d+$/.test(q)||+q<1||+q>9999||!/^\d+(\.\d{1,2})?$/.test(price)||+price<=0||+price>100000||!/^\d{5}$/.test(zip))throw Error('Check row '+(i+1)+'. Use a reference, SKU, whole cases, unit price and five-digit ZIP.')
+   const duplicate=seen.has(ref.toUpperCase());seen.add(ref.toUpperCase())
+   return {id:Demo.uid(),shop:shopId,ref:ref.toUpperCase(),code:code.toUpperCase(),qty:+q,retail:Math.round(+price*100),zip,duplicate,created:Demo.now()}
+  })
+ }
+ function validate(sku,dealer,qty){
+  if(!canSell(sku,dealer))throw Error('Dropshipping is paused for this item or account.')
+  if(inventory(sku,dealer).available<qty)throw Error('Insufficient dropshipping stock. Check the latest availability.')
+ }
+ const bridge=(saleId,d)=>db().sales.find(s=>s.id===saleId&&shop(s.shop)?.dealer===d)
+ function bind(sale,o){
+  const now=check(sale)
+  if(sale.order||now.issue||now.l?.sku!==o.quote.sku||sale.qty!==o.quote.quantity||sale.zip!==o.quote.zip||sale.retail!==Math.round(o.quote.retail_price*100)||now.cost!==o.quote.total_cents)throw Error('The order changed or has already been submitted. Refresh your store.')
+  Object.assign(sale,{order:o.id,sku:o.quote.sku,cost:o.quote.total_cents,submitted:Demo.now()})
+ }
+ function plan(rows,minimum){
+  const stock=new Map()
+  return rows.map(s=>{
+   const k=check(s),sku=k.l?.sku,revenue=s.qty*s.retail,profit=revenue-k.cost
+   let issue=s.order?'Already submitted':k.issue
+   const margin=Math.floor(profit*10000/revenue)
+   if(!issue&&margin<minimum*100)issue='Low margin'
+   if(!issue){
+    const available=stock.get(sku)??k.p.available
+    if(available<s.qty)issue='Batch stock limit'
+    else stock.set(sku,available-s.qty)
+   }
+   return {...s,issue,sku,profit,cost:k.cost,margin}
+  })
+ }
+ const stateLabel={requested:'In review',reserved:'Stock reserved',shipped:'In transit',delivered:'Delivered',cancelled:'Cancelled'}
+ return {plan,supply,db,commerce,usd,policy,terms,enabled,list,shop,findOrder,delivery,inventory,calc,quote,check,isRef,parseOrders,validate,bridge,bind,stateLabel}
+})()
+
 
 ;
