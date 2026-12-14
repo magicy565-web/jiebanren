@@ -522,7 +522,7 @@ function paintLibrary(){
  for(const [n,x] of Array.from($('orders').children).entries())if(data.orders[n]&&!one('.order-name',x))x.prepend(node('strong',displayedName(data.orders[n].dealer),'order-name'))
  paintTaskNames()
  const link=data.offers.find(o=>o.state==='published'&&o.expires>Demo.now())
- one('.portal-link').href=link?'/dealer.html?offer='+link.token:'/dealer.html'
+ one('.portal-link').href='/store.html'
  if(studioPage!=='operations')$('alerts').classList.toggle('unseen',!!notices().length)
 }
 document.addEventListener('click',e=>{
@@ -639,7 +639,7 @@ $('start-project').innerHTML=icon('add',17)+'新建项目'
 $('state-show').className='btn'
 one('.heading-actions').insertBefore(action('经营授权',projectMenu,'btn auth-options'),$('start-project'))
 one('.auth-options').innerHTML=icon('shield',16)+'经营授权'
-one('.portal-link').innerHTML=icon('earth',16)+'经销商视角'
+one('.portal-link').innerHTML=icon('earth',16)+'经销商城'
 one('.sidebar .identity small').textContent='商业智能体 AI'
 one('.sidebar .identity').onclick=()=>navigateStudio('operations')
 one('.sidebar .identity').style.cursor='pointer'
@@ -1490,15 +1490,19 @@ const supplyDesk=(()=>{
  const dealer=d=>displayedName(d)||'经销商'
  const method=t=>({'Shopify':'Shopify','WooCommerce':'WooCommerce','Manual':'手工订单','Marketplace':'平台店铺'})[t]||t
  function commit(event){Demo.save(event);closeLayer();render();msg(event+' · 本机演示')}
+ let legacy=false
  function render(){
   if(!data)return
+  goodsDesk.merchant(legacy,()=>{legacy=true;render()})
+  if(!legacy)return
   const authorized=Demo.data.spaces.filter(s=>s.state==='active'),s=authorized[0]
   const drops=Demo.data.orders.filter(o=>o.fulfillment_mode)
   const pending=drops.filter(o=>['requested','reserved','shipped'].includes(o.state)).length
   const listed=book().listings.filter(l=>N.quote(l).status==='Listed').length
-  root.innerHTML=`<div class="dx-heading"><div><h1>分销中心</h1><p>此页使用演示库存与模拟店铺。自有商品请进入「管理我的货盘」。</p></div><div class="dx-actions"><button class="btn" id="dx-stock">${icon('stock',17)}管理我的货盘</button>${s?`<a class="primary" href="${shopLink(s.dealer)}">${icon('distribution',17)}进入分销商店铺</a>`:'<button id="dx-invite" class="primary">选择合作商家</button>'}</div></div>
+  root.innerHTML=`<div class="dx-heading"><div><h1>分销中心</h1><p>此页使用演示库存与模拟店铺。</p></div><div class="dx-actions"><button class="btn" id="dx-stock">${icon('stock',17)}管理我的货盘</button>${s?`<a class="primary" href="${shopLink(s.dealer)}">${icon('distribution',17)}进入分销商店铺</a>`:'<button id="dx-invite" class="primary">选择合作商家</button>'}</div></div>
   <div class="dx-tabs">${Object.entries(tabs).map(([id,t])=>`<button data-dtab="${id}" aria-pressed="${id===section}">${t}${id==='orders'&&pending?`<em>${pending}</em>`:id==='requests'&&book().cases.some(x=>!x.reply)?`<em>${book().cases.filter(x=>!x.reply).length}</em>`:''}</button>`).join('')}</div><div id="dx-body"></div>`
-  $('dx-stock').onclick=()=>goodsDesk.openDesk()
+  $('dx-stock').textContent='返回商城管理'
+  $('dx-stock').onclick=()=>{legacy=false;render()}
   if(!s)$('dx-invite').onclick=()=>navigateStudio('partners')
   for(const b of root.querySelectorAll('[data-dtab]'))b.onclick=()=>open(b.dataset.dtab)
   const body=$('dx-body')
@@ -1712,16 +1716,16 @@ const Goods=(()=>{
  ['name','商品名称','text','品名|商品|名称|产品名称|name|title|product name|product'],
  ['wh','发货仓','text','仓库|仓库名称|海外仓|warehouse|location'],
  ['stock','实物库存','count','库存|现存量|库存数量|stock|on hand|quantity|qty'],
- ['price','供货价','cash','单价|经销价|分销价|批发价|供货价usd|price|wholesale price|unit price'],
+ ['price','供货价','cash','分销价|分销单价|分销价格|经销价|经销价格|供货价格|分销价usd|分销价格usd|批发价|供货价usd|price|wholesale price|unit price|dealer price|trade price|trade price usd|distribution price|单价'],
  ['unit','销售单位','text','单位|unit'],
- ['nameEn','英文品名','text','英文名称|english name'],
+ ['nameEn','英文品名','text','英文名称|英文商品名|英文商品名称|english name|product name en'],
  ['spec','规格型号','text','规格|型号|variant|spec'],
  ['brand','品牌','text','brand'],['category','品类','text','分类|category'],['barcode','条码','text','barcode|upc'],
  ['pack','每箱件数','positive','装箱数|pcs per carton'],['weight','单位毛重 kg','weight','重量|毛重|weight|kg'],
  ['size','包装尺寸 cm','text','包装尺寸|尺寸|dimensions'],
  ['locked','其他已占用','count','已锁库存|锁定库存|reserved'],['buffer','保护库存','count','安全库存|buffer'],
  ['moq','起订量','positive','moq'],['cost','单位成本','cash','成本价|成本|cost'],
- ['tiers','阶梯价','text','tiers'],['drop','中性代发','bool','代发|dropship|dropshipping'],
+ ['tiers','阶梯价','text','tiers|阶梯价格|数量折扣|volume pricing|tiered pricing'],['drop','中性代发','bool','代发|dropship|dropshipping'],
  ['fee','代发操作费','cash','handling'],['region','配送国家','text','国家|country'],
  ['prefix','邮编前缀','text','邮编|zip prefix'],['base','每单运费','cash','运费|base freight'],
  ['extra','每单位运费','cash','每件运费'],['days','备货天数','count','lead days'],
@@ -1775,7 +1779,7 @@ const Goods=(()=>{
  const available=(db,a)=>Math.max(0,a.stock-a.buffer-a.locked-reserved(db,a.key))
  const normalize=x=>trim(x).toLowerCase().replace(/[\s_()（）/$.-]/g,'')
  function mapping(header){
-  return Object.fromEntries(schema.map(([k,label,,alias])=>[k,header.findIndex(c=>[label,...alias.split('|')].map(normalize).includes(normalize(c)))]))
+  return Object.fromEntries(schema.map(([k,label,,alias])=>[k,[label,...alias.split('|')].map(h=>header.findIndex(c=>normalize(c)===normalize(h))).find(i=>i>=0)??-1]))
  }
  function validate(db,rows,map){
   const seen=new Set(),cols=new Set(),out=[],errors=[],existing=new Map(db.items.map(a=>[a.key,a]))
@@ -1828,6 +1832,7 @@ const Goods=(()=>{
    if(next==='shipped'&&(!a||a.stock<n))fail('实物库存不足')
   }
   if(next==='held'&&q.lines.some(l=>db.items.find(a=>a.key===l.key)?.unit!==l.unit))fail('销售单位已变化，请重新报价')
+  if(next==='held'&&q.origin==='store'&&q.lines.some(l=>db.hidden?.includes(l.key)))fail('包含已下架商品，无法确认采购。')
   if(next==='held'&&q.valid<today())fail('报价已过有效期，请重新报价')
   if(next==='shipped')for(const [k,n] of counts)db.items.find(a=>a.key===k).stock-=n
   q.state=next;q.updated=Date.now()
@@ -1840,16 +1845,79 @@ const Goods=(()=>{
 ;
 
 
+// Sole data source for owner catalog, dealer pricing, purchase requests and holds.
+const TradeLedger=(()=>{
+ const G=Goods,key='jbr.goods.v1',init=()=>({items:[],quotes:[],supplier:'',rev:'',history:[]})
+ function read(){
+  const db=JSON.parse(localStorage.getItem(key)||'null')||init()
+  if(!Array.isArray(db.items)||!Array.isArray(db.quotes))throw Error('Invalid ledger')
+  return db
+ }
+ function write(prev,label,update){
+  const current=read()
+  if(current.rev!==prev.rev)throw Error('另一窗口已更新货盘，请刷新后重试。')
+  const next=structuredClone(current)
+  update(next)
+  next.rev=crypto.randomUUID()
+  next.history=[{at:Date.now(),label},...(next.history||[])].slice(0,150)
+  if(read().rev!==prev.rev)throw Error('货盘刚刚发生变化，请刷新后重试。')
+  try{localStorage.setItem(key,JSON.stringify(next))}catch{throw Error('本机存储不足，未保存。请先备份。')}
+  return next
+ }
+ const visible=(db,a)=>!db.hidden?.includes(a.key)
+ const name=a=>a.nameEn||a.name
+ const mode=q=>q.dest.drop?'Neutral dropshipping':q.dest.ship?'Local delivery':'Warehouse pickup'
+ const translate=(m,a)=>m?(m.startsWith('起订量')?'Minimum '+a.moq+' '+a.unit+'. Enter whole units.':({
+  '可分销数量不足':'Not enough stock at this warehouse.',
+  '该商品未开通中性代发':'Neutral shipping is unavailable for this item.',
+  '请确认代发操作费，免收填 0':'Handling fee needs confirmation.',
+  '配送国家未设置或不匹配':'Choose a supported country or warehouse pickup.',
+  '邮编未匹配配送规则':'No delivery rate for this postal code.',
+  '请补全运费，免收填 0':'Freight needs confirmation.'
+ })[m]||'Check the quantity and delivery terms.'):''
+ function review(db,cart,dest){
+  const index=new Map(db.items.map(a=>[a.key,a]))
+  const seen=new Set()
+  const lines=cart.map(c=>{
+   const a=index.get(c.key)
+   if(!a||!visible(db,a))return {...c,issue:'Removed from the catalog. Remove this line.'}
+   if(seen.has(c.key))throw Error('Duplicate item. Refresh the basket.')
+   seen.add(c.key)
+   const l=G.quote(db,a,c.qty,dest)
+   l.issue=translate(l.issue,a)
+   if(c.unit&&c.unit!==a.unit)l.issue='Unit changed. Remove this line and add it again.'
+   return l
+  })
+  const total=lines.reduce((v,l)=>v+l.total,0)
+  return {lines,total,ok:!!lines.length&&lines.every(l=>!l.issue)&&Number.isSafeInteger(total)}
+ }
+ function submit(db,cart,dest,contact,reviewed){
+  const dealer=contact.company.trim(),ref=contact.reference.trim(),notes=contact.notes.trim()
+  if(!dealer||!ref)throw Error('Enter your company and purchase reference.')
+  if(db.quotes.some(q=>q.origin==='store'&&q.state!=='void'&&q.dealer.toLowerCase()===dealer.toLowerCase()&&q.reference.toLowerCase()===ref.toLowerCase()))throw Error('This reference already exists for your company. Check your requests.')
+  const r=review(db,cart,dest)
+  if(!r.ok||JSON.stringify(r)!==JSON.stringify(reviewed))throw Error('Supply changed. Review the latest quantities and prices.')
+  const q={id:'PO-'+G.today().replaceAll('-','')+'-'+crypto.randomUUID().slice(0,8).toUpperCase(),origin:'store',dealer,reference:ref,notes,supplier:db.supplier||'Dealer Direct',dest,lines:r.lines,total:r.total,state:'draft',created:Date.now(),valid:G.today(7)}
+  return write(db,'商城收到采购申请 '+q.id+' · '+dealer,d=>d.quotes.unshift(q))
+ }
+ return {key,init,read,write,name,mode,visible,translate,review,submit}
+})()
+
+
+;
+
+
 const goodsDesk=(()=>{
- const G=Goods,W=Workbook,E=esc,el=$,money=Network.usd,key='jbr.goods.v1'
+ const G=Goods,W=Workbook,E=esc,el=$,money=Network.usd,key=TradeLedger.key
  const original=one('[data-page=stock]'),old=document.createElement('div'),home=document.createElement('div')
  old.append(...original.childNodes);home.id='goods-desk';original.append(home,old)
- const initial=()=>({items:[],quotes:[],supplier:'',rev:'',history:[]})
+ const initial=TradeLedger.init
  let db=initial(),tab='items',query='',wh='',state='',page=0,basket=new Map(),unavailable=false
+ const portal=()=>'<a href="/store.html" target="_blank" rel="noopener" class="btn">'+icon('distribution',17)+'经销商城</a>'
  const header=()=>one('.workspace-footer span')
  const read=()=>{
   try{
-   const saved=JSON.parse(localStorage.getItem(key)||'null')||initial()
+   const saved=TradeLedger.read()
    if(!Array.isArray(saved.items)||!Array.isArray(saved.quotes))throw Error()
    db=saved;unavailable=false
   }catch{unavailable=true}
@@ -1857,14 +1925,8 @@ const goodsDesk=(()=>{
  const uid=()=>crypto.randomUUID()
  function write(label,update){
   if(unavailable)throw Error('无法读取本机货盘，已停止写入。')
-  const latest=JSON.parse(localStorage.getItem(key)||'null')||initial()
-  if(latest.rev!==db.rev)throw Error('另一窗口已修改货盘，请关闭面板并刷新页面后重试。')
-  const next=structuredClone(db)
-  update(next)
-  next.rev=uid()
-  next.history=[{at:Date.now(),label},...next.history].slice(0,150)
-  try{localStorage.setItem(key,JSON.stringify(next))}catch{throw Error('本机存储不足，未保存。请导出备份并减少导入行数。')}
-  db=next
+  db=TradeLedger.write(db,label,update)
+
  }
  const bind=(id,fn)=>{if(el(id))el(id).onclick=fn}
  const on=(sel,fn,at=home)=>at.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b))
@@ -1905,25 +1967,26 @@ const goodsDesk=(()=>{
    return
   }
   document.body.classList.add('gd-active','gd-private')
-  header().textContent='本机供货记录 · 尚未连接仓库与店铺'
+  header().textContent='本机供货记录 · 已连接本机经销商城'
   el('mode-info').innerHTML=icon('stock',16)+' 本机记录'
   el('mode-info').onclick=()=>openDesk('history')
   const held=db.quotes.filter(q=>q.state==='held'),exp=held.filter(q=>q.valid<G.today())
   const low=db.items.filter(a=>G.available(db,a)<a.moq)
   const ready=new Set(db.items.filter(a=>G.available(db,a)>=a.moq).map(a=>a.sku.toUpperCase())).size
   const places=[...new Set(db.items.map(a=>a.wh))]
-  const n=db.quotes.filter(q=>q.state==='draft'&&q.valid>=G.today()).length
-  live.innerHTML=`<div class="dx-heading"><div><h1>我的生意</h1><p>${E(db.supplier||'本机货盘')} · ${places.length} 个发货仓</p></div><div class="dx-actions">${button('gd-demo','查看演示流程') }${button('gd-work','管理商品与报价','primary','stock')}</div></div>
+  const incoming=db.quotes.filter(q=>q.origin==='store'&&q.state==='draft'&&q.valid>=G.today()).length
+  const n=db.quotes.filter(q=>q.state==='draft'&&q.valid>=G.today()&&q.origin!=='store').length
+  live.innerHTML=`<div class="dx-heading"><div><h1>我的生意</h1><p>${E(db.supplier||'本机货盘')} · ${places.length} 个发货仓</p></div><div class="dx-actions">${portal()}${button('gd-demo','查看演示流程') }${button('gd-work','管理商品与报价','primary','stock')}</div></div>
   <div class="gd-overview gd-focus"><div><h2>${ready} 款商品可供货，${held.length} 份报价已预留库存</h2>
-  <p>${exp.length?'有 '+exp.length+' 份报价已到期，库存仍在预留，请核实后释放。':low.length?'有 '+low.length+' 条仓库库存不足起订量，请核对可售数量。':''+(n?'还有 '+n+' 份有效报价未预留库存。':'当前没有待预留的有效报价。')}</p></div>${button('gd-attn',exp.length?'核对到期报价':low.length?'查看缺货':n?'核对报价':'选品报价')}</div>
-  <div class="gd-columns"><section class="dx-box"><header><strong>近期报价</strong>${button('gd-see','全部报价','text-action')}</header>
-  ${db.quotes.slice(0,6).map((q,i)=>`<button class="dx-row dx-flex" data-recent="${i}"><div><strong>${E(q.dealer)}</strong><small>${E(q.id)} · ${E(q.valid)} 到期</small></div><b>${money(q.total)}</b><span class="dx-tag">${labels[q.state]}</span></button>`).join('')||'<div class="dx-empty">在货盘勾选商品，为经销商创建报价。</div>'}</section>
+  <p>${incoming?incoming+' 份经销商城采购申请待确认。':exp.length?'有 '+exp.length+' 份报价已到期，库存仍在预留，请核实后释放。':low.length?'有 '+low.length+' 条仓库库存不足起订量，请核对可售数量。':''+(n?'还有 '+n+' 份有效报价未预留库存。':'当前没有待预留的有效报价。')}</p></div>${button('gd-attn',incoming?'处理采购':exp.length?'核对到期报价':low.length?'查看缺货':n?'核对报价':'选品报价')}</div>
+  <div class="gd-columns"><section class="dx-box"><header><strong>近期报价与采购</strong>${button('gd-see','全部报价','text-action')}</header>
+  ${db.quotes.slice(0,6).map((q,i)=>`<button class="dx-row dx-flex" data-recent="${i}"><div><strong>${E(q.dealer)}</strong><small>${E(q.id)} · ${E(q.valid)} 到期</small></div><b>${money(q.total)}</b><span class="dx-tag">${statusLabel(q)}</span></button>`).join('')||'<div class="dx-empty">在货盘勾选商品，为经销商创建报价。</div>'}</section>
   <section class="dx-box"><header><strong>各仓供货情况</strong></header>
   ${places.map((v,i)=>{const all=db.items.filter(a=>a.wh===v),short=all.filter(a=>G.available(db,a)<a.moq).length;return `<button class="dx-row dx-flex" data-place="${i}"><div><strong>${E(v)}</strong><small>${all.length} 款 · ${short} 款不足起订量</small></div><b>查看货盘</b></button>`}).join('')}</section></div>
-  <p class="dx-note">这里只统计当前浏览器里的商品和报价。报价金额未计为收入。其余市场与店铺演示记录独立保存。</p>`
+  <p class="dx-note">这里只统计当前浏览器里的商品和报价。报价金额未计为收入。商城采购申请与货盘共用本机记录。</p>`
   bind('gd-demo',()=>{example=true;navigate('operations')})
   bind('gd-work',()=>openDesk());bind('gd-see',()=>openDesk('quotes'))
-  bind('gd-attn',()=>{if(exp.length||!low.length)return openDesk(exp.length||n?'quotes':'items');openDesk();state='不足起订量';render()})
+  bind('gd-attn',()=>{if(incoming){view='requests';navigateStudio('distribution');return}if(exp.length||!low.length)return openDesk(exp.length||n?'quotes':'items');openDesk();state='不足起订量';render()})
   on('[data-place]',b=>{openDesk();wh=places[b.dataset.place];render()},live)
   on('[data-recent]',b=>{openDesk('quotes');viewQuote(db.quotes[b.dataset.recent])},live)
  }
@@ -1947,20 +2010,22 @@ const goodsDesk=(()=>{
   const inStock=name==='stock'
   if(inStock)example=false
   document.body.classList.toggle('gd-active',inStock)
+  if(name==='distribution'){read();return}
   if(!inStock){tab='items';el('mode-info').innerHTML='<i></i>演示模式';el('mode-info').onclick=projectMenu;header().textContent='本地演示 · 所有库存、交易及邮件为模拟';if(name==='operations'){read();situation()}return}
   read();render()
  }
  function render(){
+  if(studioPage==='distribution'){supplyDesk.render();return}
   const sample=tab==='sample'
   old.hidden=!sample
   document.body.classList.toggle('gd-private',!sample&&studioPage==='stock')
   el('mode-info').innerHTML=sample?'<i></i>演示模式':icon('stock',16)+' 本机货盘'
   el('mode-info').onclick=sample?projectMenu:history
-  header().textContent=sample?'本地演示 · 所有库存、交易及邮件为模拟':'本机保存 · 尚未同步到店铺或仓库'
+  header().textContent=sample?'本地演示 · 所有库存、交易及邮件为模拟':'本机保存 · 已连接本机经销商城'
   if(unavailable){home.innerHTML='<h1>无法读取本机商品资料</h1><p>请检查浏览器是否允许保存网站数据。现有资料没有被覆盖。</p>';return}
   for(const k of basket.keys())if(!db.items.some(a=>a.key===k))basket.delete(k)
-  const tabs={items:'我的货盘',quotes:'报价与预留',history:'变更记录',sample:'示例库存'}
-  home.innerHTML=`<div class="dx-heading"><div><h1>商品与供货</h1><p>${sample?'原站样品仅供演练，不会计入你的货盘。':db.supplier?E(db.supplier)+' · 本机独立账本 · USD':'管理各仓可供数量，按经销商需求生成英文报价。'}</p></div><div class="dx-actions">${db.items.length?button('gd-export','内部货盘','btn','export'):''}${button('gd-import','批量导入','btn','stock')}${button('gd-new','新增商品','primary','add')}</div></div>
+  const tabs={items:'我的货盘',quotes:'报价与采购',history:'变更记录',sample:'示例库存'}
+  home.innerHTML=`<div class="dx-heading"><div><h1>商品与供货</h1><p>${sample?'原站样品仅供演练，不会计入你的货盘。':db.supplier?E(db.supplier)+' · 本机独立账本 · USD':'管理各仓可供数量，按经销商需求生成英文报价。'}</p></div><div class="dx-actions">${portal()}${db.items.length?button('gd-export','内部货盘','btn','export'):''}${button('gd-import','批量导入','btn','stock')}${button('gd-new','新增商品','primary','add')}</div></div>
   <nav class="dx-tabs">${Object.entries(tabs).map(([k,v])=>`<button data-gt="${k}" aria-pressed="${k===tab}">${v}${k==='quotes'&&db.quotes.length?'<em>'+db.quotes.length+'</em>':''}</button>`).join('')}</nav>
   <div id="gd-main"></div>`
   on('[data-gt]',b=>{tab=b.dataset.gt;render()})
@@ -1997,7 +2062,7 @@ const goodsDesk=(()=>{
      if(!['draft','void','held','shipped'].includes(q.state)||!Array.isArray(q.lines)||!q.lines.length||!/^[A-Z0-9-]+$/.test(q.id)||!Number.isSafeInteger(q.total)||!q.dest||!q.lines.every(l=>Number.isSafeInteger(l.qty)&&l.qty>0&&Number.isSafeInteger(l.total)&&typeof l.key==='string'&&(q.state!=='held'||x.items.some(a=>a.key===l.key))))throw Error()
     }
     if(x.items.some(a=>G.reserved(x,a.key)+a.locked>a.stock))throw Error()
-    data={items:x.items,quotes:x.quotes,history:x.history,supplier:x.supplier}
+    data={items:x.items,quotes:x.quotes,history:x.history,supplier:x.supplier,hidden:Array.isArray(x.hidden)?x.hidden:[],shareAssets:x.shareAssets===true}
     el('gd-binfo').textContent=x.items.length+' 条仓库商品 · '+x.quotes.length+' 份报价';el('gd-load').disabled=false
    }catch{alertMsg('无法校验备份，请选择本模块导出的完整 JSON。')}
   }
@@ -2159,36 +2224,102 @@ const goodsDesk=(()=>{
   f.oninput=calc;calc()
  }
  const labels={draft:'已报价',held:'已预留',shipped:'已登记出库',void:'已作废'}
+ const statusLabel=q=>q.origin==='store'?(q.state==='draft'?q.valid<G.today()?'已过期':'待确认':q.state==='void'?'已取消':labels[q.state]):labels[q.state]
  const delivery=q=>q.dest.ship?(q.dest.drop?'Neutral dropshipping':'Local delivery')+' · '+q.dest.country+' '+q.dest.zip:'Warehouse pickup'
  const date=n=>new Date(n).toLocaleDateString('sv-SE')
  function quotes(){
   el('gd-main').innerHTML=`<section class="dx-box"><header><strong>报价记录</strong>${button('gd-pick','去货盘选品','primary')}</header>
-   ${db.quotes.map((q,i)=>`<button class="dx-row dx-flex" data-view="${i}"><div><strong>${E(q.dealer)}</strong><small>${E(q.id)} · ${date(q.created)}</small></div><div>${money(q.total)} · ${q.lines.length} 行<small>有效期至 ${E(q.valid)}</small></div><span class="dx-tag ${q.state==='void'?'idle':''}">${labels[q.state]}${q.valid<G.today()&&['held','draft'].includes(q.state)?' · 已到期':''}</span><b>查看报价</b></button>`).join('')||'<div class="dx-empty">在我的货盘中勾选商品，按采购数量生成阶梯报价。</div>'}</section><p class="dx-note">保存报价后，价格按开单时的条件保留。预留会减少可分销数量，到期需手动释放。出库登记仅更新本机台账。</p>`
+   ${db.quotes.map((q,i)=>`<button class="dx-row dx-flex" data-view="${i}"><div><strong>${E(q.dealer)}</strong><small>${E(q.id)} · ${date(q.created)}</small></div><div>${money(q.total)} · ${q.lines.length} 行<small>有效期至 ${E(q.valid)}</small></div><span class="dx-tag ${q.state==='void'?'idle':''}">${statusLabel(q)}${q.valid<G.today()&&['held','draft'].includes(q.state)?' · 已到期':''}</span><b>查看报价</b></button>`).join('')||'<div class="dx-empty">在我的货盘中勾选商品，按采购数量生成阶梯报价。</div>'}</section><p class="dx-note">保存报价后，价格按开单时的条件保留。预留会减少可分销数量，到期需手动释放。出库登记仅更新本机台账。</p>`
   bind('gd-pick',()=>{tab='items';render()});on('[data-view]',b=>viewQuote(db.quotes[b.dataset.view]))
  }
  function viewQuote(q){
-  const rows=[['Trade quotation',q.id,q.state==='void'?'VOID':'USD · Excluding tax'],['Supplier',q.supplier],['Prepared for',q.dealer],['Issued',date(q.created),'Valid through',q.valid],['Fulfillment',delivery(q)],[],['SKU','Product','Specification','Warehouse','Unit','Qty','Unit price','Goods','Freight','Handling','Total USD','Lead days','Return terms'],
+  const order=q.origin==='store',title=order?'Purchase request':'Trade quotation'
+  const rows=[[title,q.id,q.state==='void'?'VOID':'USD · Excluding tax'],['Supplier',q.supplier],['Prepared for',q.dealer],['Issued',date(q.created),'Valid through',q.valid],['Fulfillment',delivery(q)],[],['SKU','Product','Specification','Warehouse','Unit','Qty','Unit price','Goods','Freight','Handling','Total USD','Lead days','Return terms'],
   ...q.lines.map(l=>[l.sku,l.name,l.spec,l.wh,l.unit,l.qty,l.rate/100,l.goods/100,l.freight/100,l.fee/100,l.total/100,l.days??'TBC',l.terms]),[],['Total USD',q.total/100],['Terms',q.notes],['Availability and delivery are subject to confirmation.']]
-  const ops={draft:[['held','预留库存'],['void','作废报价']],held:[['shipped','登记出库'],['draft','释放预留']]}[q.state]||[]
-  panel('报价详情 · '+labels[q.state],`<div class="gd-form"><div class="gd-print" lang="en"><div class="dx-flex"><strong>${E(q.supplier)}</strong><b>${E(q.id)}</b></div>
-   <h2>${q.state==='void'?'VOID · ':''}Trade quotation</h2><p>Prepared for ${E(q.dealer)}<br>Issued ${date(q.created)} · Valid through ${E(q.valid)}<br>${E(delivery(q))} · USD, excluding tax</p>
+  const ops={draft:[['held',order?'确认并预留':'预留库存'],['void',order?'拒绝申请':'作废报价']],held:[['shipped','登记出库'],['draft','释放预留']]}[q.state]||[]
+  panel((order?'商城采购 · ':'报价详情 · ')+statusLabel(q),`<div class="gd-form"><div class="gd-print" lang="en"><div class="dx-flex"><strong>${E(q.supplier)}</strong><b>${E(q.id)}</b></div>
+   <h2>${q.state==='void'?'VOID · ':''}${title}</h2>${order?'<p>Buyer reference · '+E(q.reference)+'</p>':''}<p>Prepared for ${E(q.dealer)}<br>Issued ${date(q.created)} · Valid through ${E(q.valid)}<br>${E(delivery(q))} · USD, excluding tax</p>
    ${q.lines.map(l=>`<div class="gd-item"><div class="dx-flex"><strong>${E(l.name)} · ${E(l.sku)}</strong><b>${money(l.total)}</b></div>
     <p>${E([l.wh,l.spec].filter(Boolean).join(' · '))} · ${l.qty} × ${money(l.rate)} / ${E(l.unit)}<br>Freight ${money(l.freight)} · Handling ${money(l.fee)} · Lead time ${l.days==null?'to be confirmed':l.days+' days'}${l.terms?'<br>Returns · '+E(l.terms):''}</p></div>`).join('')}
    <h2>Total USD ${money(q.total)}</h2><p>${E(q.notes)}<br>Availability and delivery are subject to confirmation.</p></div>
    <div class="dx-actions">${button('gd-xquote','下载客户版 Excel','btn','export')}${button('gd-print','打印 / PDF')}</div>
-   ${alertRow}<p>预留与出库仅更新本机账本，不通知客户或仓库。</p><div class="dx-actions">${ops.map(([op,t],i)=>`<button data-move="${op}" class="${i?'btn':'primary'}">${t}</button>`).join('')}</div></div>`,'gd-modal')
+   ${order&&q.state==='held'?'<div class="gd-fields"><label>承运商（可选）<input id="mc-carrier" maxlength="80"></label><label>物流单号（可选）<input id="mc-track" maxlength="100"></label></div>':''}${order&&q.tracking?'<p>'+E(q.carrier)+' · '+E(q.tracking)+'</p>':''}${alertRow}<p>预留与出库仅更新本机账本，不通知客户或仓库。</p><div class="dx-actions">${ops.map(([op,t],i)=>`<button data-move="${op}" class="${i?'btn':'primary'}">${t}</button>`).join('')}</div></div>`,'gd-modal')
   bind('gd-xquote',()=>xls(q.id,rows,[30,42,25,24,15,10,16,16,16,16,16,15,48]))
   bind('gd-print',()=>{const p=one('.gd-print',layer).cloneNode(true);p.id='gd-printout';document.body.append(p);try{window.print()}finally{p.remove()}})
   on('[data-move]',b=>{
    const op=b.dataset.move
    if(!confirm(b.textContent+' · '+q.id+'？'+(op==='shipped'?'将从实物库存扣减，操作不可撤销。':'仅记录在当前浏览器。')))return
-   try{write(b.textContent+' · '+q.id,d=>G.move(d,q.id,op));done('已更新本机库存','quotes')}
+   try{write(b.textContent+' · '+q.id,d=>{G.move(d,q.id,op);if(order&&op==='shipped'){const row=d.quotes.find(x=>x.id===q.id);row.tracking=el('mc-track').value.trim();row.carrier=el('mc-carrier').value.trim()}});done('已更新本机库存','quotes')}
    catch(e){alertMsg(e.message)}
   },layer)
  }
- addEventListener('storage',e=>{if(e.key===key&&!layer.open&&['stock','operations'].includes(studioPage))navigate(studioPage)})
- addEventListener('pageshow',e=>{if(e.persisted&&['stock','operations'].includes(studioPage))navigate(studioPage)})
- return {navigate,openDesk}
+ layer.addEventListener('close',()=>{
+  if(layer.open||!['stock','operations','distribution'].includes(studioPage))return
+  try{if(TradeLedger.read().rev!==db.rev){if(studioPage==='distribution')supplyDesk.render();else navigate(studioPage)}}catch{}
+ })
+ addEventListener('storage',e=>{if(e.key===key&&!layer.open&&['stock','operations','distribution'].includes(studioPage)){if(studioPage==='distribution')supplyDesk.render();else navigate(studioPage)}})
+ addEventListener('pageshow',e=>{if(e.persisted&&['stock','operations','distribution'].includes(studioPage)){if(studioPage==='distribution')supplyDesk.render();else navigate(studioPage)}})
+
+ let view='items',filterWh='',filterText=''
+ function merchant(sample,change){
+  read()
+  const root=el('distribution')
+  const local=!sample
+  document.body.classList.toggle('gd-active',local)
+  document.body.classList.toggle('gd-private',local)
+  el('mode-info').innerHTML=local?icon('stock',16)+' 本机商城':'<i></i>演示模式'
+  el('mode-info').onclick=local?()=>openDesk('history'):projectMenu
+  header().textContent=local?'经销商城与货盘共用本机记录 · 未连接外部仓库':'本地演示 · 模拟店铺'
+  if(sample)return
+  if(unavailable){root.textContent='货盘无法读取，请检查浏览器存储。';return}
+  const req=db.quotes.filter(q=>q.origin==='store')
+  const pending=req.filter(q=>q.state==='draft'&&q.valid>=G.today())
+  root.innerHTML=`<div class="dx-heading"><div><h1>分销中心</h1><p>管理英文商城的供货范围，处理经销商采购申请。</p></div><div class="dx-actions">${button('mc-stock','商品与供货','btn','stock')}<a class="primary" href="/store.html" target="_blank" rel="noopener">${icon('distribution',17)}打开经销商城</a></div></div>
+   <div class="dx-tabs">${[['items','商城商品'],['requests','采购申请'],['config','商城设置'],['legacy','原店铺演示']].map(([k,t])=>`<button data-mc="${k}" aria-pressed="${view===k}">${t}${k==='requests'&&pending.length?'<em>'+pending.length+'</em>':''}</button>`).join('')}</div><div id="mc-body"></div>`
+  bind('mc-stock',()=>openDesk())
+  on('[data-mc]',b=>{if(b.dataset.mc==='legacy')return change();view=b.dataset.mc;merchant(false,change)},root)
+  const box=el('mc-body')
+  if(view==='config'){
+   box.innerHTML=`<section class="dx-box"><form class="gd-form mc-settings" id="mc-settings"><h3>商城供货信息</h3><label>供货方英文名称<input maxlength="120" name="supplier" value="${E(db.supplier)}" placeholder="Dealer Direct"></label>
+   <label class="gd-check"><input type="checkbox" name="share" ${db.shareAssets?'checked':''}> 在商品详情中显示已录入的 HTTPS 素材网址</label>
+   <p>现有货盘及后续新增商品自动进入商城，可按仓库商品下架。商城展示可分销数量、供货价与阶梯价。未填写英文品名时使用原商品名称。</p>
+   <p>仅限当前浏览器，其他设备打开链接不能读取此货盘。正式对外开放前仍需接入共享数据与账户权限。</p>${alertRow}<button class="primary">保存设置</button></form></section>`
+   el('mc-settings').onsubmit=e=>{
+    e.preventDefault();const v=new FormData(e.target)
+    try{write('更新经销商城设置',d=>{d.supplier=v.get('supplier').trim();d.shareAssets=v.has('share')});msg('已保存商城设置。')}catch(e){one('.gd-alert',box).textContent=e.message}
+   };return
+  }
+  if(view==='requests'){
+   box.innerHTML=`<section class="dx-box"><header><strong>商城采购申请</strong><select id="mc-state" aria-label="处理进度"><option value="">全部进度</option><option value="draft">待确认</option><option value="held">已预留</option><option value="shipped">已登记出库</option><option value="void">已取消</option></select></header><div id="mc-records"></div></section><p class="dx-note">确认前不会占用库存。登记出库只更新本机记录，不会通知承运商或自动扣款。</p>`
+   function entries(){
+    el('mc-records').innerHTML=req.map((q,i)=>el('mc-state').value&&el('mc-state').value!==q.state?'':`<button class="dx-row dx-flex" data-request="${i}"><div><strong>${E(q.dealer)} · ${E(q.reference)}</strong><small>${E(q.id)} · ${when(q.created)}</small></div><div>${E(q.lines[0].sku)} · ${q.lines.length} 项 · ${money(q.total)}<small>${E(delivery(q))}</small></div><span class="dx-tag ${q.state==='draft'?'idle':''}">${E(statusLabel(q))}</span><b>查看申请</b></button>`).join('')||'<p class="dx-empty">没有符合条件的采购申请。</p>'
+    on('[data-request]',b=>viewQuote(req[b.dataset.request]),box)
+   }
+   el('mc-state').onchange=entries;entries();return
+  }
+  const places=Array.from(new Set(db.items.map(a=>a.wh)))
+  if(!places.includes(filterWh))filterWh=''
+  const online=db.items.filter(a=>TradeLedger.visible(db,a))
+  box.innerHTML=`<section class="gd-overview"><div>${icon('distribution',22)}<strong>${online.length} 条仓库商品在架 · ${online.filter(a=>G.available(db,a)>=a.moq).length} 条可供货</strong></div><span>直接读取「我的货盘」 · 同一浏览器同步</span></section>
+  <section class="dx-box"><header><strong>商城供货清单</strong><div class="dx-actions"><input id="mc-search" type="search" aria-label="搜索商品" placeholder="品名或 SKU" value="${E(filterText)}"><select id="mc-wh" aria-label="筛选仓库">${option('','全部仓库',filterWh)+places.map(w=>option(w,w,filterWh)).join('')}</select></div></header><div id="mc-lines"></div></section>
+  <p class="dx-note">下架后停止接受新采购，原有货盘及已预留订单保留。库存不足的商品仍展示，无法提交采购。</p>`
+  function list(){
+   el('mc-lines').innerHTML=db.items.map((a,i)=>{
+    if(filterWh&&a.wh!==filterWh||![a.name,a.nameEn,a.sku].join(' ').toLowerCase().includes(filterText.toLowerCase().trim()))return ''
+    const online=TradeLedger.visible(db,a)
+    return `<div class="dx-row dx-flex"><div><strong>${E(a.name)} · ${E(a.sku)}</strong><small>${E(a.wh)} · 可供 ${G.available(db,a)} ${E(a.unit)}</small></div><div>${money(a.price)} / ${E(a.unit)}<small>${a.moq} 起订 · ${a.steps.length} 档数量折扣</small></div><span class="dx-tag ${online?'':'idle'}">${online?'在架':'已下架'}</span><div class="dx-actions">${online?`<a class="btn" href="/store.html?sku=${encodeURIComponent(a.sku)}&amp;wh=${encodeURIComponent(a.wh)}" target="_blank" rel="noopener">查看商品</a>`:''}<button class="btn" data-toggle="${i}">${online?'下架':'上架'}</button></div></div>`
+   }).join('')||'<div class="dx-empty">'+(db.items.length?'没有匹配的商品。':'在「商品与供货」录入或导入商品后，商城会自动显示。')+'</div>'
+   on('[data-toggle]',b=>{
+    const a=db.items[b.dataset.toggle]
+    try{write(b.textContent+' · '+a.sku+' · '+a.wh,d=>{const set=new Set(d.hidden||[]);if(set.has(a.key))set.delete(a.key);else set.add(a.key);d.hidden=[...set]});merchant(false,change)}catch(e){msg(e.message,true)}
+   },box)
+  }
+  el('mc-search').oninput=e=>{filterText=e.target.value;list()}
+  el('mc-wh').onchange=e=>{filterWh=e.target.value;list()}
+  list()
+ }
+
+ return {navigate,openDesk,merchant}
 })()
 
 

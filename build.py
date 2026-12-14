@@ -66,7 +66,9 @@ def bundle(name,scripts):
   html=html.replace('区域市场','生意地图').replace('商品与库存','商品与供货').replace('<h1>商品与供货</h1><p>当前为本地样例商品。正式上线须接入真实海外仓。</p>','')
   code=code.replace("stock:'商品与库存'","stock:'商品与供货'").replace('studioPage=name;onMailNavigation(name);','studioPage=name;goodsDesk.navigate(name);onMailNavigation(name);')
   code=code.replace("territory:'区域市场'","territory:'生意地图'").replace("renderTerritory()}catch(e){msg(e.message,true)}","renderTerritory();markets.load()}catch(e){msg(e.message,true)}")
- put(name+'.js',code+js('site/'+name+'.js')+(js('site/markets.js')+js('site/supply.js')+js('site/sheets.js')+js('site/goods.js')+js('site/desk.js') if name=='admin' else ''))
+ if name=='dealer':
+  html=html.replace('<head>','<head><script src="/trade-route.js"></script>')
+ put(name+'.js',code+js('site/'+name+'.js')+(js('site/markets.js')+js('site/supply.js')+js('site/sheets.js')+js('site/goods.js')+js('site/ledger.js')+js('site/desk.js') if name=='admin' else ''))
  put('index.html' if name=='admin' else 'dealer.html',html)
 put('brand.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#cbea83"/>'+src('static/admin.html').split('<svg viewBox="0 0 40 40">')[1].split('</svg>')[0].replace('currentColor','#142d25')+'</svg>')
 put('bay.svg',make())
@@ -74,6 +76,8 @@ put('review.js','const SEED='+src('fixtures/data.json')+';\nconst MAIL='+json.du
 bundle('admin',['admin','studio','research','communication','commerce','territory','operations'])
 bundle('dealer',['dealer','conversation','checkout'])
 
-put('store.html',src('site/store.html'))
+put('trade-route.js',src('site/trade-route.js'))
+put('store.html',src('site/store.html').replace('<script src="/review.js"></script><script src="/store.js"></script>', '<script src="/trade-route.js"></script>'))
+put('trade.js',js('site/icons.js')+js('site/goods.js')+js('site/ledger.js')+js('site/sheets.js')+js('site/trade.js'))
 put('store.js',src('site/store.js'))
-put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('site/store.css'))
+put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('site/store.css')+'\n'+src('site/trade.css'))

@@ -7,16 +7,16 @@ const Goods=(()=>{
  ['name','商品名称','text','品名|商品|名称|产品名称|name|title|product name|product'],
  ['wh','发货仓','text','仓库|仓库名称|海外仓|warehouse|location'],
  ['stock','实物库存','count','库存|现存量|库存数量|stock|on hand|quantity|qty'],
- ['price','供货价','cash','单价|经销价|分销价|批发价|供货价usd|price|wholesale price|unit price'],
+ ['price','供货价','cash','分销价|分销单价|分销价格|经销价|经销价格|供货价格|分销价usd|分销价格usd|批发价|供货价usd|price|wholesale price|unit price|dealer price|trade price|trade price usd|distribution price|单价'],
  ['unit','销售单位','text','单位|unit'],
- ['nameEn','英文品名','text','英文名称|english name'],
+ ['nameEn','英文品名','text','英文名称|英文商品名|英文商品名称|english name|product name en'],
  ['spec','规格型号','text','规格|型号|variant|spec'],
  ['brand','品牌','text','brand'],['category','品类','text','分类|category'],['barcode','条码','text','barcode|upc'],
  ['pack','每箱件数','positive','装箱数|pcs per carton'],['weight','单位毛重 kg','weight','重量|毛重|weight|kg'],
  ['size','包装尺寸 cm','text','包装尺寸|尺寸|dimensions'],
  ['locked','其他已占用','count','已锁库存|锁定库存|reserved'],['buffer','保护库存','count','安全库存|buffer'],
  ['moq','起订量','positive','moq'],['cost','单位成本','cash','成本价|成本|cost'],
- ['tiers','阶梯价','text','tiers'],['drop','中性代发','bool','代发|dropship|dropshipping'],
+ ['tiers','阶梯价','text','tiers|阶梯价格|数量折扣|volume pricing|tiered pricing'],['drop','中性代发','bool','代发|dropship|dropshipping'],
  ['fee','代发操作费','cash','handling'],['region','配送国家','text','国家|country'],
  ['prefix','邮编前缀','text','邮编|zip prefix'],['base','每单运费','cash','运费|base freight'],
  ['extra','每单位运费','cash','每件运费'],['days','备货天数','count','lead days'],
@@ -70,7 +70,7 @@ const Goods=(()=>{
  const available=(db,a)=>Math.max(0,a.stock-a.buffer-a.locked-reserved(db,a.key))
  const normalize=x=>trim(x).toLowerCase().replace(/[\s_()（）/$.-]/g,'')
  function mapping(header){
-  return Object.fromEntries(schema.map(([k,label,,alias])=>[k,header.findIndex(c=>[label,...alias.split('|')].map(normalize).includes(normalize(c)))]))
+  return Object.fromEntries(schema.map(([k,label,,alias])=>[k,[label,...alias.split('|')].map(h=>header.findIndex(c=>normalize(c)===normalize(h))).find(i=>i>=0)??-1]))
  }
  function validate(db,rows,map){
   const seen=new Set(),cols=new Set(),out=[],errors=[],existing=new Map(db.items.map(a=>[a.key,a]))
@@ -123,6 +123,7 @@ const Goods=(()=>{
    if(next==='shipped'&&(!a||a.stock<n))fail('实物库存不足')
   }
   if(next==='held'&&q.lines.some(l=>db.items.find(a=>a.key===l.key)?.unit!==l.unit))fail('销售单位已变化，请重新报价')
+  if(next==='held'&&q.origin==='store'&&q.lines.some(l=>db.hidden?.includes(l.key)))fail('包含已下架商品，无法确认采购。')
   if(next==='held'&&q.valid<today())fail('报价已过有效期，请重新报价')
   if(next==='shipped')for(const [k,n] of counts)db.items.find(a=>a.key===k).stock-=n
   q.state=next;q.updated=Date.now()

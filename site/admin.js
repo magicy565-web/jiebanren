@@ -289,7 +289,7 @@ function paintLibrary(){
  for(const [n,x] of Array.from($('orders').children).entries())if(data.orders[n]&&!one('.order-name',x))x.prepend(node('strong',displayedName(data.orders[n].dealer),'order-name'))
  paintTaskNames()
  const link=data.offers.find(o=>o.state==='published'&&o.expires>Demo.now())
- one('.portal-link').href=link?'/dealer.html?offer='+link.token:'/dealer.html'
+ one('.portal-link').href='/store.html'
  if(studioPage!=='operations')$('alerts').classList.toggle('unseen',!!notices().length)
 }
 document.addEventListener('click',e=>{
@@ -406,7 +406,7 @@ $('start-project').innerHTML=icon('add',17)+'新建项目'
 $('state-show').className='btn'
 one('.heading-actions').insertBefore(action('经营授权',projectMenu,'btn auth-options'),$('start-project'))
 one('.auth-options').innerHTML=icon('shield',16)+'经营授权'
-one('.portal-link').innerHTML=icon('earth',16)+'经销商视角'
+one('.portal-link').innerHTML=icon('earth',16)+'经销商城'
 one('.sidebar .identity small').textContent='商业智能体 AI'
 one('.sidebar .identity').onclick=()=>navigateStudio('operations')
 one('.sidebar .identity').style.cursor='pointer'

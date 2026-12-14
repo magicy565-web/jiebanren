@@ -767,6 +767,7 @@ body.admin-body{--ink:#162924;--line:#e0e5e3;--forest:#103d32;--green:#12533f;--
 @media(max-width:850px){.gd-columns{grid-template-columns:1fr;gap:0}#gd-live .gd-focus{padding:20px}#gd-live .gd-focus h2{font-size:20px}}
 @media(max-width:670px){#goods-desk .dx-box>header.gd-filter .dx-actions{display:flex;justify-content:flex-end;flex-wrap:wrap}}
 .gd-active.gd-private #nav-tasks{display:none!important}
+.mc-settings{padding:24px;max-width:730px}#distribution #mc-lines .dx-row .dx-actions{flex:none}
 
 
 .territory-page .territory-header{margin-bottom:14px;align-items:center}
