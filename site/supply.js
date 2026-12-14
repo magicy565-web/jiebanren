@@ -17,9 +17,9 @@ const supplyDesk=(()=>{
   const drops=Demo.data.orders.filter(o=>o.fulfillment_mode)
   const pending=drops.filter(o=>['requested','reserved','shipped'].includes(o.state)).length
   const listed=book().listings.filter(l=>N.quote(l).status==='Listed').length
-  root.innerHTML=`<div class="dx-heading"><div><h1>分销中心</h1><p>管理哪些货可以分销、谁在卖，以及哪些订单需要发出。</p></div><div class="dx-actions"><button class="btn" id="dx-stock">${icon('stock',17)}库存与价格</button>${s?`<a class="primary" href="${shopLink(s.dealer)}">${icon('distribution',17)}进入分销商店铺</a>`:'<button id="dx-invite" class="primary">选择合作商家</button>'}</div></div>
+  root.innerHTML=`<div class="dx-heading"><div><h1>分销中心</h1><p>此页使用演示库存与模拟店铺。自有商品请进入「管理我的货盘」。</p></div><div class="dx-actions"><button class="btn" id="dx-stock">${icon('stock',17)}管理我的货盘</button>${s?`<a class="primary" href="${shopLink(s.dealer)}">${icon('distribution',17)}进入分销商店铺</a>`:'<button id="dx-invite" class="primary">选择合作商家</button>'}</div></div>
   <div class="dx-tabs">${Object.entries(tabs).map(([id,t])=>`<button data-dtab="${id}" aria-pressed="${id===section}">${t}${id==='orders'&&pending?`<em>${pending}</em>`:id==='requests'&&book().cases.some(x=>!x.reply)?`<em>${book().cases.filter(x=>!x.reply).length}</em>`:''}</button>`).join('')}</div><div id="dx-body"></div>`
-  $('dx-stock').onclick=()=>navigateStudio('stock')
+  $('dx-stock').onclick=()=>goodsDesk.openDesk()
   if(!s)$('dx-invite').onclick=()=>navigateStudio('partners')
   for(const b of root.querySelectorAll('[data-dtab]'))b.onclick=()=>open(b.dataset.dtab)
   const body=$('dx-body')

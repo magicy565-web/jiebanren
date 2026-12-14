@@ -1,0 +1,35 @@
+
+import {readFileSync,writeFileSync} from 'node:fs'
+import {strict as A} from 'node:assert'
+const {G,W}=Function(readFileSync('site/sheets.js','utf8')+'\n;'+readFileSync('site/goods.js','utf8')+'\n;return {G:Goods,W:Workbook}')()
+const db={items:[],quotes:[]}
+const a=G.parse({sku:'A-01',wh:'WH 1',name:'测试商品',stock:120,unit:'case',price:55,tiers:'10:49;50:44',region:'US',prefix:'336,337',base:15,extra:2,drop:'yes',fee:3,locked:10,buffer:10,cost:30})
+db.items.push(a)
+A.equal(G.available(db,a),100)
+A.deepEqual(G.parse(G.raw(a)),a)
+A.throws(()=>G.parse({...G.raw(a),tiers:'2:55'}))
+A.throws(()=>G.parse({...G.raw(a),locked:150}))
+A.deepEqual(W.csv('sku,name\r\n"001","two, ""pairs"""\r\n'),[['sku','name'],['001','two, "pairs"']])
+const rows=W.csv('货号\t品名\t仓库\t库存\t供货价\nA-01\t测试\tWH 1\t122\t54\nA-01\t测试\tWH 2\t10\t65')
+const result=G.validate(db,rows,G.mapping(rows[0]))
+A.equal(result.out[0].a.cost,3000);A.equal(result.out[1].old,undefined)
+A.equal(G.validate(db,[...rows,rows[1]],G.mapping(rows[0])).errors.length,1)
+const dest={country:'US',zip:'33602',ship:true,drop:true}
+const l=G.quote(db,a,10,dest)
+A.equal(l.total,52800);A.equal(l.issue,'')
+A.ok(G.quote(db,a,1000,dest).issue)
+A.ok(G.quote(db,a,1,{...dest,zip:'90011'}).issue)
+A.ok(G.quote(db,a,1,{...dest,country:'CA'}).issue)
+A.ok(G.quote(db,{...a,fee:null},1,dest).issue)
+A.equal(G.quote(db,a,51,{}).rate,4400)
+db.quotes.push({id:'q',valid:G.today(1),lines:[l],state:'draft'})
+G.move(db,'q','held');A.equal(G.available(db,a),90)
+G.move(db,'q','draft');A.equal(G.available(db,a),100)
+G.move(db,'q','held');G.move(db,'q','shipped');A.equal(G.available(db,a),90);A.equal(a.stock,110);A.throws(()=>G.move(db,'q','shipped'))
+const blob=W.write([G.headers,G.cells(a)])
+const bytes=new Uint8Array(await blob.arrayBuffer())
+const get=await W.unzip(bytes)
+A.match(await get('xl/worksheets/sheet1.xml'),/A-01/)
+if(process.argv[2])writeFileSync(process.argv[2],bytes)
+console.log('PASS | inventory, tiers, regional freight, holds, stock release, delivery, workbook ZIP')
+
