@@ -1,0 +1,598 @@
+
+'use strict';
+
+// UI labels only. Keep API data and customer messages unchanged.
+const plainActionNames={activation:'开通经销商采购权限',order_review:'审核订单申请',aftercare:'收货后跟进',conversation_review:'回复或检查客户消息',sample:'处理样品申请',quote:'处理报价申请',question:'回复客户问题',manual_review:'检查客户进展',unanswered_request:'检查未回复的申请',after_reply:'回复后跟进',category_launch:'帮助经销商销售新品',research:'了解客户资料',prospect:'寻找当地经销商',card:'准备合作邀请',publish:'确认合作邀请',relationship:'联系潜在客户',first_order:'推进首单',growth:'补货与新品推荐'};
+const plainIntentNames={activation:'申请开通经销采购',sample:'申请样品',quote:'申请报价',question:'产品或合作咨询',order:'订单申请'};
+const plainDetails={
+ 'Review card conversation message; verify identity, relevance and actual cooperation intent.':'查看客户消息，确认他的身份、需求和合作意愿。',
+ 'Check simulated delivery outcome and identify useful replenishment support.':'检查演示订单的收货记录，判断是否需要提供补货帮助。',
+ 'Verify dealer identity and approve channel terms before opening a space.':'确认经销商身份和合作条件，再开通采购权限。',
+};
+function plainDetail(value){let s=String(value||'');for(const [a,b] of Object.entries(plainDetails))if(s.includes(a))s=s.replace(a,b);if(s.startsWith('Review simulated order '))return '审核演示订单，再决定是否预留库存。';return s;}
+function plainSystem(value){let s=String(value??'');const labels={"AI 经营现场":"今天要做什么","经营现场":"日常工作","经营总览":"生意概况","持续经营与跟进":"客户跟进","持续跟进":"客户跟进","区域经营地图":"市场地图","区域经营":"市场开发","经营版图":"开发市场","区域经销商":"经销商名单","品类研究":"帮客户找新品","经营卡片工作台":"合作邀请","经营卡片":"合作邀请","商业连接":"合作与供货","商业沟通":"客户消息","合作与订单":"客户与订单","库存与供货":"商品与库存","供货与代发":"报价与代发","接入与审计":"系统设置","供应商经营空间":"我的公司","进入数字经营空间":"登录接班人","进入经营空间":"登录","退出空间":"退出登录","渠道拓展 · 海外仓":"海外经销 · 本地供货","本地经营引擎":"本地演示服务","事件驱动 · 仅限模拟":"当前仅模拟业务","执行经营循环":"检查待办","本地试点":"本地演示","LOCAL PILOT":"DEMO","不再逐个管理任务。查看经营目标、当前计划、业务反馈和需要你的决策。":"看看哪些客户需要回复、下一步该做什么，以及什么时候再联系。","刷新现场":"刷新","生成本轮经营计划":"更新待办计划","当前经营目标 / MISSION":"我们正在努力实现的目标","当前经营目标":"当前目标","正在读取经营目标":"正在读取目标","建立区域经销网络，推进已明确的合作请求":"在海外仓附近找到经销商，推进已有客户合作","下一次计划生成":"下次自动检查","本轮经营计划":"接下来该做什么","本轮计划":"当前计划","实时待处理":"全部待办","计划记录":"以前的计划","区域经营进展":"各城市开发进度","经营地图":"查看市场地图","优先处理":"需要优先处理","以已有客户请求、对话和订单为依据。":"这里是根据客户消息和订单列出的优先事项。","即将唤醒":"已安排的下次跟进","经营事件流":"最近发生的事","经营计划设置":"工作安排设置","目标 · 单轮容量 · 自动唤醒":"目标、每次处理数量、检查频率","经营目标（展示与计划记录，不自动解释为任务）":"当前目标（仅供参考，系统暂不会据此自动拆解任务）","每轮最多经营对象":"每次最多安排多少个客户或城市","计划唤醒间隔（分钟）":"每隔多少分钟检查一次","计划生成状态":"自动安排待办","保存配置":"保存设置","暂停只停止此处计划生成，已有客户请求处理和跟进复核继续运行。所有操作均为内部规则计划；不自动发送邮件、下单或履约。进程必须保持运行才会定时生成计划。":"暂停后不再自动更新这里的待办，原有客户跟进仍会继续。本地服务开启时才会自动检查。系统只安排内部工作，不会自行发邮件、下单或发货。","内部计划运行中":"自动检查待办已开启","计划已暂停":"自动安排已暂停","每轮最多 ":"每次最多 "," 个经营对象":" 个客户或城市"," 分钟唤醒":" 分钟检查一次","仅内部规则 · 不自动外发":"只安排待办，不自动发邮件","待处理经营对象":"待处理的客户或城市","按经销商或城市合并":"同一客户或城市只计一次","客户主动互动":"主动联系我们的客户","记录中的独立企业数":"按公司计数，不含邮件打开","已激活经营空间":"已开通采购权限的经销商","试点合作，不等于真实成交":"已开通演示采购权限","模拟签收经销商":"模拟收货的经销商","非真实履约或渠道覆盖":"演示订单，不代表实际销售","本轮选入 ":"本次安排 "," 个对象 · ":" 个客户或城市 · ","后台定时生成":"系统自动安排","手动生成":"手动安排","配置一致":"使用当前设置","配置已更新，等待新计划":"设置已修改，等待更新","历史计划不等于任务执行。":"这是待办计划，不代表工作已经完成。","从现有客户请求、区域行动和跟进记录生成，不复制任务。":"根据现有客户消息、市场开发及跟进安排整理待办。"," 项源记录":" 项待办","区域经营'":"市场开发'","经营推进":"接下来处理","原记录与时间":"查看原因和原始记录","既有经营待办":"客户待办","区域行动":"市场开发待办","查看原事项":"去处理","进入原工作台":"去处理"," 个对象":" 项（按客户或城市）","暂无高优先级客户事项。":"暂时没有需要优先处理的事项。","尚无经营计划。先建立区域和企业，运行本轮计划。":"还没有待办计划。先添加目标城市和客户，再更新计划。","当前没有符合条件的到期事项。":"目前没有到期的待办。","内部复核":"到期检查","激活目标":"合作家数 / 目标","计划范围内":"计划开发范围内","超出计划范围":"超出计划开发范围"," 家候选":" 家潜在客户","显示前 12 个区域，完整区域请打开地图。":"显示前12个城市，更多请查看市场地图。","暂无记录事件。":"还没有业务记录。","从区域合作机会到长期的经销网络，一处掌握经营进展。":"查看客户数量、合作进度、订单与近期工作。","本轮计划 · 经营决策 · 持续唤醒 · 真实记录":"查看待办、客户反馈和下次跟进时间","进入现场":"查看待办","V1.5 · 从海外仓出发，建立城市分销网络":"查看海外仓周边的经销商和待开发城市","每一个商业连接，":"每个潜在客户，","都有下一步。":"都有下一步安排。","接班人持续维护经营状态。只有客户主动请求才成为真实经营信号。":"记录客户沟通、合作请求和订单。仅浏览邮件不代表客户有采购意向。","近期商业动态":"最近的业务记录","区域客户":"目标经销商","主动合作请求":"客户主动申请","有效合作空间":"已开通采购权限","主动请求 ":"主动申请 ","合作空间激活比例":"采购权限开通比例","已激活合作空间":"已开通采购权限"," 项经营待办":" 项待办","最近唤醒：":"最近跟进：","围绕海外仓，逐个城市建立可持续的本地分销网络。":"查看海外仓附近有哪些城市、哪些经销商还需要开发。","载入示例区域":"查看示例城市","运行经营计划":"更新市场待办","适应范围":"显示全图","已激活合作":"已开通采购","直线距离筛查 · 非道路配送承诺 · 非实际地理底图":"示意图按直线距离绘制，不代表实际道路和配送范围。","仓库计划筛查半径":"计划开发半径","区域开发队列":"各城市开发情况","下一步经营行动":"接下来要做什么","规则驱动内部计划 · 无自动外发":"只安排内部工作，不自动联系客户","区域与海外仓配置":"添加城市和海外仓","添加真实经营区域、设置目标、管理归属":"设置每个城市的合作目标","目标合作空间数":"计划合作多少家经销商","规划城市":"计划开发的城市","计划半径内":"开发半径内城市","模拟有签收经销商":"模拟收货的经销商","不代表实际渠道覆盖":"不是实际销售覆盖","有主动互动":"主动联系我们","模拟签收伙伴":"模拟收货客户","区域经营目标":"本城市合作目标","待核验企业":"待了解客户","待生成经营卡片":"待准备合作邀请","卡片待审核":"邀请待确认","待建立商业对话":"尚未建立沟通","已有主动互动":"客户已主动联系","合作已激活 · 待首单":"已开通采购 · 等首单","模拟已签收 · 增长":"模拟已收货 · 待跟进","补充区域候选":"寻找更多经销商","核验企业与品类证据":"了解客户在卖什么","准备专属经营卡片":"为客户准备合作邀请","审核并发布卡片":"确认并发布合作邀请","评估触达与合作路径":"想办法联系客户","处理主动合作需求":"回复客户提出的需求","推进首单与销售支持":"帮助客户完成首单","复购与品类扩张":"补货和增加新品","补充区域候选经销商":"寻找当地经销商","REGIONAL COVERAGE / PLANNING":"海外仓周边市场","N ↑  ·  illustrative coordinate projection":"北 ↑ · 距离示意","筛查范围 ":"计划开发半径 ","候选经销商":"潜在经销商","分配经销商":"把客户归入城市","选择未分配企业":"选择尚未归入城市的客户","尚无归属企业。先建立企业档案，再分配到此城市。":"这个城市还没有客户，请先添加经销商。","从真实企业证据出发，建立经销关系与专属经营卡片。":"找到当地经销商，了解他们卖什么、联系谁，以及合作进展。","新建经销商":"添加经销商","新增区域客户":"添加潜在经销商","当前经营品类 / 已知情况":"现在卖哪些商品 / 已知信息","建立客户档案":"保存客户","客户经营档案":"客户资料与合作进展","选择企业或先载入示例。":"请从左侧选择客户，或查看示例。","证据已审核":"客户资料已确认","卡片草稿":"合作邀请待确认","邀请已发布（未必发送）":"邀请页面已发布（不代表邮件已发送）","主动互动":"客户已主动联系","合作空间已激活":"已开通采购权限","证据摘录":"官网或目录原文","我已核验来源和内容":"我已确认资料真实、来源可靠","保存证据":"保存资料","Parallel 研究（需 API）":"在线查找客户资料（需配置研究服务）","01 / 研究证据":"01 / 客户资料","02 / 品类拓展卡片":"02 / 新品合作邀请","仅使用已审核证据与仓库 SKU。模型方案仍须审核后发布。":"根据已确认的客户资料和仓库商品准备邀请，确认后才发布。","已审核卡片内容、真实供货条件及演示声明":"我已检查邀请内容、供货条件和演示说明","发布卡片":"发布邀请页面","客户卡片":"查看客户收到的页面","导出 EML":"下载邮件草稿 (.eml)","撤销后，客户无法访问卡片。继续？":"关闭后客户无法打开邀请页面，确定关闭？","03 / 经销合作空间":"03 / 经销商采购权限","激活合作空间":"开通采购权限","撤销空间访问":"关闭采购权限","重新签发访问链接":"更新采购链接","打开经销空间":"打开经销商采购页","仅向已核验的经销商交付此访问链接。当前状态：":"只将采购链接交给身份已确认的经销商。当前状态：","用经销商的公开经营证据，构建适合其业务的经营卡片。没有证据，就不推荐。":"先看看客户现在卖什么，再推荐适合他销售的新品。资料不足时不推荐。","官网资料、商品目录、供应能力与客户主动反馈分别记录。所有品类机会都是待验证的假设。":"根据客户官网和商品目录，找到可能适合他的新品。还需要客户确认是否感兴趣。","01 收集证据":"01 找资料","02 审核来源":"02 确认资料","03 品类分析":"03 推荐新品","04 生成卡片":"04 准备邀请","经营对象":"为哪家客户推荐新品","证据优先":"根据真实资料","01 / 来源与证据":"01 / 客户官网与商品资料","通过 Parallel 研究官网，或导入已取得的公开摘录。不自动访问任意 URL；不抓取私密资料。":"可以使用已配置的研究服务查找客户官网，也可以自己添加公开资料。","研究企业官网（Parallel）":"查找客户官网资料","手动导入公开经营证据":"自己添加客户资料","来源 URL":"资料来源网址","公开摘录":"网页中的相关内容","导入待审核证据":"保存资料（待确认）","02 / 品类机会":"02 / 推荐哪些新品","分析已审核证据":"看看适合卖什么","03 / 专属经营卡片":"03 / 为客户准备合作邀请","使用已选品类与对应证据":"根据选中的商品和已确认资料","04 / 运行历史":"04 / 之前的研究记录","刷新研究记录":"刷新记录","相邻品类机会":"适合一起销售的新品（待客户确认）","同类商品已被提及":"客户资料中已有同类商品","证据不足":"资料不足","品类分析":"新品推荐","审核证据":"确认资料","生成专属卡片":"生成合作邀请","生成卡片":"准备邀请","已审核证据":"已确认资料","待审核证据":"待确认资料","研究证据":"客户资料","一企一策，将真实供货能力交付为可交互的商业邀请。":"让经销商查看新品、算利润、了解本地代发，并主动申请合作。","创建经营卡片":"准备新的合作邀请","AGENTIVE BUSINESS CARD":"新品合作邀请","进入卡片工作台":"编辑合作邀请","经销商卡片":"看看客户收到什么","每一次主动商业对话都有上下文、审核答复与后续经营动作。":"查看客户的问题，准备回复，并安排下一次联系。","合作对话":"客户会话","选择一张已发布经营卡片。":"选择左侧客户，查看他的消息。","尚无主动商业消息。浏览卡片不会建立会话。":"客户还没有发消息。只打开邀请页面不会产生会话。","自动确认":"自动收件确认","审核答复":"已审核的回复","审核商业答复":"准备回复客户","英文答复":"给客户的英文回复","生成答复建议":"帮我写回复","AI 辅助草稿":"让 AI 写回复草稿","批准并保存答复":"确认回复","建议仅供审核，不会自动发布。":"先检查内容，再确认回复。","导入经核验的邮件回复（EML）":"高级选项：导入已确认的邮件回复 (.eml)","显式客户请求、自动经营计划与需要处理的异常，重启后继续。":"查看客户的申请、待办事项和下次联系时间。","客户请求与待办":"客户申请和待办","定时唤醒只创建内部复核事项，不自动外发消息。":"到时间时会添加一条内部提醒，不会自动给客户发消息。","目标经销商":"选择客户","复核目的":"下次要确认什么","例如：复核采购负责人反馈与样品需求":"例如：问客户是否收到样品","下次唤醒时间":"下次检查时间","安排持续跟进":"安排跟进","调整唤醒时间":"修改下次检查时间","已唤醒":"已到提醒时间","人工安排复核":"手动安排的跟进","商业对话复核":"检查客户消息","未答复请求复核":"检查未回复的申请","答复后经营复核":"回复后再次检查","暂无待办。客户主动提交请求后，经营循环自动生成行动。":"暂时没有待办。客户提交申请后，系统会安排处理事项。","客户主动请求 / ":"客户申请：","待经营循环处理":"等待处理","发布经营答复":"确认并发布回复","经营循环已执行；没有向外发送消息。":"已检查待办，没有向客户发消息。","管理已激活的经销空间、库存预留、模拟履约与复购。":"查看已开通采购的经销商、订单及模拟发货进度。","经销商经营空间":"已开通采购的经销商","订单履约":"订单和发货","尚无模拟订单。客户激活后可在经销空间发起订单请求。":"还没有演示订单。经销商开通采购权限后可以提交订单申请。","尚未激活合作空间。客户主动申请后，确认身份与条款即可激活。":"还没有开通采购的经销商。确认客户身份和合作条件后即可开通。","已激活 / 模拟":"已开通（演示）","已激活":"已开通采购","合作管理":"查看合作详情","一个库存源，一套经销价格，从经营卡片到本地履约。所有操作仍为试点模拟。":"管理海外仓商品、经销折扣、配送和代发订单。当前只演示，不实际发货。","海外仓快照接入":"更新海外仓库存和价格","导入 WMS 可售库存、基础经销价与 ZIP3 运费规则。先预览审核，不直接覆盖现有库存。":"导入仓库提供的商品数量、价格和邮编运费。先检查，再更新库存。","读取已配置 WMS":"从仓库系统读取","生成示例快照":"查看示例库存文件","标准 JSON 快照":"仓库数据（JSON 格式）","校验并暂存":"检查文件并等待确认","经销商供货政策":"经销商价格与折扣","对指定企业配置折扣，自动应用到卡片与经销空间。价格变动后旧报价须重新核验。":"给不同经销商设置折扣，邀请和采购页自动使用对应价格。价格变化后需要重新报价。","代发订单履约":"代发订单和发货","客户以匿名项目编号发起模拟代发。预留库存后才允许录入模拟物流单号。":"经销商用项目编号提交演示订单。确认并预留库存后，可登记模拟物流单号。","品类经营激活":"经销商申请销售新品","经销商主动申请新品类销售支持，进入现有持续经营待办。":"经销商申请商品资料或新品销售帮助后，在这里处理。","快照已过期":"库存数据已过期","应用供货快照":"确认更新库存与价格","暂无仓库快照。":"还没有导入仓库数据。"," 个 SKU · 不含已预留数量":" 种商品 · 不含已预留库存","配送区域":"配送邮编范围","未配置真实 WMS；可使用示例或导入标准 JSON。":"还没有连接真实仓库系统。可以查看示例或导入仓库文件。","经销价格政策":"经销价格与折扣","中性代发演练":"不显示供应商身份的模拟代发","外部能力、运行边界与实际经营事件可追溯。":"查看哪些服务已连接、哪些功能仍是模拟，以及操作记录。","能力接入状态":"服务连接情况","审计日志":"详细操作记录","研究服务 Parallel":"客户官网研究服务（Parallel）","持久化内部复核计划；不自动外发消息":"保存内部跟进提醒，不自动发消息","标准仓库快照、经销价与模拟配送规则；未连接真实 WMS":"已支持导入仓库文件；尚未连接真实库存和物流","处理商业对话":"回复客户消息","已记录客户主动消息或对话复核；不能仅凭打开邮件认定意向。":"客户发来了消息，或到了检查对话的时间。先查看消息，再决定怎样回复。","复核模拟履约与销售支持":"检查模拟收货情况，准备补货建议","已记录模拟签收；不是实际销售证明。":"演示订单已标记收货，尚无真实销售记录。","复核已激活合作的待办结案":"确认已开通采购，关闭旧待办","合作空间已经激活；不要重复开通，复核原待办。":"经销商已开通采购权限，不需要重复开通。","复核订单待办结案":"检查旧订单待办是否可以关闭","订单状态已变化；不要重复提交、预留或发货。":"订单进度已更新，请勿重复下单、预留库存或发货。","核验目标企业":"了解这家经销商","现有企业资料尚不足以确定合作意向。":"还不清楚对方是否愿意合作，需要先了解他的业务。","补充区域候选企业":"寻找更多当地经销商","区域尚有规划缺口；需要真实公开来源。":"这个城市还没达到合作目标，需要寻找并核实更多当地企业。","发布经营卡片":"发布合作邀请","生成经营卡片":"准备合作邀请","导入研究证据":"添加客户资料","分配区域客户":"为客户设置所属城市","建立经销商档案":"添加经销商","经营循环处理请求":"检查客户申请","接班人 · 完整前端预览":"接班人 · 产品体验","邮件体验":"查看客户邮件","经销商体验":"查看客户采购页","Agentive Mail · 邮件预览":"客户收到的合作邮件","Agentive Card · 经销商视角":"客户打开的合作邀请","经销商数字经营空间":"经销商采购页","模拟数据 · 所有写入与外部操作关闭":"演示数据 · 不发邮件、不下单"};return labels[s]||s;}
+
+const $=id=>document.getElementById(id);let data=null,selected=null,busy=false;const stageNames={discovered:'待研究',researched:'客户资料已确认',offer_ready:'合作邀请待确认',invited:'邀请页面已发布（不代表邮件已发送）',engaged:'客户已主动联系',active:'已开通采购权限',first_order:'模拟首单完成',repeat:'模拟复购完成'};const states={draft:'草稿',published:'已发布',revoked:'已撤销',ready:'待导出',exported:'已导出（未发送）',sent_test:'本地测试邮件已提交',sending:'发送处理中',unknown:'发送结果待核查',cancelled:'已取消',requested:'待审核',reserved:'已预留库存',shipped:'模拟已发货',delivered:'模拟已签收',pending:'待处理',done:'已完成'};
+function node(tag,content,cls){const e=document.createElement(tag);if(content!==undefined)e.textContent=content;if(cls)e.className=cls;return e}function btn(label,fn,cls='btn small'){const e=node('button',label,cls);e.type='button';e.addEventListener('click',()=>act(fn));return e}function link(label,url){const a=node('a',label,'btn small');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}function msg(text,error=false){clearTimeout(window.toastTimer);window.toastTimer=setTimeout(hideMsg,4300);$('notice').textContent=text;$('notice').classList.remove('hidden');$('notice').classList.toggle('error',error)}function hideMsg(){$('notice').classList.add('hidden')}
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let result;try{result=await r.json()}catch{throw new Error('Invalid response')}if(!r.ok)throw new Error(result.error||'Request failed');return result}const post=(path,v={})=>api('/api/admin/'+path,v);
+async function act(fn){if(busy)return;busy=true;$('app').setAttribute('aria-busy','true');hideMsg();try{await fn()}catch(e){msg(e.message,true)}finally{busy=false;$('app').removeAttribute('aria-busy')}}async function refresh(){data=await api('/api/admin/dashboard');if(selected&&!data.dealers.some(d=>d.id===selected))selected=null;if(!selected&&data.dealers.length)selected=data.dealers[0].id;render();if(typeof studioPage!=='undefined'&&studioPage==='territory'&&typeof loadTerritory==='function')await loadTerritory();if(typeof studioPage!=='undefined'&&studioPage==='operations'&&typeof loadOperations==='function')await loadOperations()}
+function loginState(ok){$('login').classList.toggle('hidden',ok);$('app').classList.toggle('hidden',!ok);$('logout').classList.toggle('hidden',!ok)}$('login-form').addEventListener('submit',e=>{e.preventDefault();act(async()=>{await api('/api/login',{key:$('key').value});$('key').value='';loginState(true);await refresh();if(typeof navigateStudio==='function')navigateStudio('operations')})});$('logout').onclick=()=>act(async()=>{await api('/api/logout',{});data=null;selected=null;loginState(false)});$('refresh').onclick=()=>act(refresh);$('seed').onclick=()=>act(async()=>{selected=(await post('seed')).id;await refresh();if(typeof navigateStudio==='function')navigateStudio('partners');msg('示例企业及模拟证据已载入。')});$('tick').onclick=()=>act(async()=>{await post('tick');await refresh();msg('已检查待办，没有向客户发消息。')});$('add-dealer').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget;const p=Object.fromEntries(new FormData(form));act(async()=>{selected=(await post('dealers',p)).id;form.reset();await refresh();$('new-dealer-panel').classList.add('hidden');msg('客户档案已创建。')})});
+function entry(parent){const e=node('div',undefined,'entry');parent.append(e);return e}function field(parent,label,value='',type='text'){const w=node('div',undefined,'field'),l=node('label',label),i=node(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=value;l.append(i);w.append(l);parent.append(w);return i}function checkField(parent,label){const l=node('label',undefined,'inlinecheck');const i=node('input');i.type='checkbox';l.append(i,node('span',label));parent.append(l);return i}function tool(parent,...xs){const t=node('div',undefined,'toolbar');t.append(...xs);parent.append(t);return t}function line(parent,t){parent.append(node('p',t,'muted'))}function badge(parent,t){parent.append(node('span',t,'badge'))}function render(){const m=data.metrics;const stats=$('stats');stats.replaceChildren();for(const [label,n] of [['目标经销商',data.dealers.length],['客户主动申请',m.explicit_requests],['已开通采购权限的经销商',m.active_spaces],['模拟已交付订单',m.delivered_orders]]){const x=node('div',undefined,'stat');x.append(node('strong',n),node('span',label));stats.append(x)}const dl=$('dealers');dl.replaceChildren();if(!data.dealers.length)line(dl,'暂无客户。');for(const d of data.dealers.filter(d=>!$('dealer-filter').value||[d.name,d.region,d.profile].join(' ').toLowerCase().includes($('dealer-filter').value.toLowerCase()))){const c=node('div',undefined,'contact-card'+(d.id===selected?' active':''));const b=node('button');b.type='button';b.append(node('strong',d.name),node('span',d.region+' · '+(d.suppressed?'已退订':stageNames[d.stage]||d.stage),'muted'));b.onclick=()=>{selected=d.id;render()};c.append(b);dl.append(c)}renderDetail();renderTasks();renderOrders();renderInventory();$('audit').replaceChildren(...data.audit.map(a=>node('div',new Date(a.created*1000).toLocaleString()+'  '+a.kind+'  '+a.detail)));if(typeof renderStudio==='function')renderStudio();paintLibrary()}
+function renderDetail(){const p=$('dealer-detail');p.replaceChildren(node('h2','客户资料与合作进展'));const d=data.dealers.find(x=>x.id===selected);if(!d){line(p,'选择左侧企业，或载入示例。');return}p.append(node('h3',d.name));badge(p,d.suppressed?'已退订':stageNames[d.stage]||d.stage);line(p,[d.region,d.website,d.contact,d.email].filter(Boolean).join(' · '));line(p,d.profile||'暂无企业经营资料');tool(p,btn('进入帮客户找新品',()=>navigateStudio('research'),'primary small'));const ev=entry(p);ev.append(node('h3','01 / 客户资料'));for(const e of d.evidence){const x=entry(ev);line(x,e.url);x.append(node('p',e.excerpt));badge(x,e.verified?'已人工审核':'待审核');if(!e.verified)tool(x,btn('确认来源与内容',async()=>{await post('dealers/'+d.id+'/evidence/'+e.id+'/verify',{verified:true});await refresh()}))}const u=field(ev,'资料来源网址','','url'),ex=field(ev,'官网或目录原文','','textarea'),ver=checkField(ev,'我已确认资料真实、来源可靠');tool(ev,btn('保存资料',async()=>{await post('dealers/'+d.id+'/evidence',{url:u.value,excerpt:ex.value,verified:ver.checked});await refresh()}),btn('在线查找客户资料（需配置研究服务）',async()=>{if(!confirm('允许向 Parallel 发送企业名称、地区和官网并使用 API 额度？'))return;await post('dealers/'+d.id+'/research',{confirm:true});await refresh();msg('研究结果已导入，尚待人工审核。')}));const cards=entry(p);cards.append(node('h3','02 / 新品合作邀请'));line(cards,'根据已确认的客户资料和仓库商品准备邀请，确认后才发布。');const ai=checkField(cards,'请求外部模型（演示未接入）');tool(cards,btn('准备合作邀请',async()=>{if(ai.checked)throw Error('当前没有接入模型，请取消勾选后使用演示规则。');await post('dealers/'+d.id+'/offer',{use_ai:ai.checked});await refresh()},'primary small'));for(const o of data.offers.filter(x=>x.dealer===d.id)){const c=entry(cards);c.append(node('h3',o.proposal.headline));badge(c,states[o.state]||o.state);line(c,o.proposal.rationale);if(o.proposal.assessment_id)line(c,'新品推荐记录：'+o.proposal.assessment_id+' · 客户意向未确认');line(c,'SKU: '+o.proposal.skus.join(', ')+' · '+o.proposal.generator+' · 邮件：'+(states[o.mail_state]||o.mail_state||'未发布'));if(o.state==='draft'){const ok=checkField(c,'我已检查邀请内容、供货条件和演示说明');tool(c,btn('发布邀请页面',async()=>{await post('offers/'+o.id+'/publish',{approved:ok.checked});await refresh()}))}if(o.state==='published'){const href='/c/'+o.token;tool(c,link('查看客户收到的页面',href),link('邮件预览','/api/admin/offers/'+o.id+'/preview'),btn('下载邮件草稿 (.eml)',async()=>{const r=await fetch('/api/admin/offers/'+o.id+'/export',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error((await r.json()).error);const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='agentive-invitation.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);await refresh();msg('EML 草稿已导出，未实际发送。')}),btn('撤销',async()=>{if(confirm('关闭后客户无法打开邀请页面，确定关闭？')){await post('offers/'+o.id+'/revoke');await refresh()}},'btn small danger'));line(c,'私密预览链接：'+location.origin+'/dealer.html?offer='+o.token);if(['ready','exported'].includes(o.mail_state))tool(c,btn('发送到本地测试收件箱',async()=>{if(!confirm('只发送至本机 SMTP 捕获服务的虚构邮箱；请先运行 capture_mail.py。继续？'))return;await post('offers/'+o.id+'/send-test',{confirm:true});await refresh();msg('本机 SMTP 捕获服务已接收测试邮件。')}))}}const space=entry(p);space.append(node('h3','03 / 经销商采购权限'));const s=data.spaces.find(s=>s.dealer===d.id);if(s){badge(space,s.state==='active'?'已开通（演示）':'已撤销');if(s.state==='active')tool(space,link('打开经销商采购页','/s/'+s.token));line(space,'只将采购链接交给身份已确认的经销商。当前状态：'+s.state);tool(space,btn('关闭采购权限',async()=>{if(confirm('关闭采购权限？')){await post('spaces/'+s.id,{action:'revoke',approved:true});await refresh()}}),btn('更新采购链接',async()=>{if(confirm('旧链接将立即失效。继续？')){await post('spaces/'+s.id,{action:'rotate',approved:true});await refresh()}}))}else{const identity=checkField(space,'已核验经销商身份及授权代表'),terms=checkField(space,'已审核经销合作与客户保护条款');tool(space,btn('开通采购权限',async()=>{await post('dealers/'+d.id+'/activate',{identity_verified:identity.checked,terms_approved:terms.checked});await refresh()}))}}
+function renderTasks(){const p=$('tasks');p.replaceChildren();const intents=data.intents.filter(i=>$('task-filter').value!=='selected'||!selected||i.dealer===selected);for(const i of intents){const e=entry(p);e.append(node('h3','客户申请：'+(plainIntentNames[i.payload.action]||i.payload.action)));line(e,i.quote.name+' × '+i.quote.quantity+' · ZIP '+i.quote.zip+' · '+(i.quote.total_cents===null?'需人工核算配送':'估算 $'+(i.quote.total_cents/100).toFixed(2)));if(i.payload.question)line(e,'客户提问：'+i.payload.question);line(e,'系统回复：'+(i.automatic||'等待处理'));if(i.reviewed)line(e,'已发布回复：'+i.reviewed);if(i.automatic){const reply=field(e,'经审核的回复（发布到查看客户收到的页面）',i.reviewed||'','textarea'),ok=checkField(e,'已核实答复内容及权限');tool(e,btn('确认并发布回复',async()=>{await post('intents/'+i.id+'/reply',{reply:reply.value,approved:ok.checked});await refresh()}))}}const tasks=data.tasks.filter(t=>$('task-filter').value!=='selected'||!selected||t.dealer===selected);if(!tasks.length)line(p,'暂时没有待办。客户提交申请后，系统会安排处理事项。');for(const t of tasks){const e=entry(p);e.append(node('h3',plainActionNames[t.kind]||t.kind));badge(e,states[t.state]||t.state);line(e,plainDetail(t.detail));if(plainDetail(t.detail)!==t.detail){const raw=node('details');raw.append(node('summary','原始记录'),node('p',t.detail));e.append(raw)}line(e,'到期：'+new Date(t.due*1000).toLocaleString());if(t.state==='pending'){const note=field(e,'处理结果','','textarea');tool(e,btn('完成待办',async()=>{await post('tasks/'+t.id+'/resolve',{note:note.value});await refresh()}))}}}
+function renderOrders(){const p=$('orders');p.replaceChildren();const orders=data.orders;if(!orders.length)line(p,'还没有演示订单。经销商开通采购权限后可以提交订单申请。');for(const o of orders){const e=entry(p),q=o.quote;e.append(node('h3',q.name+' × '+q.quantity));badge(e,states[o.state]||o.state);line(e,'ZIP '+q.zip+' · 供货及配送估算 $'+(q.total_cents/100).toFixed(2)+' · '+o.id);const transitions={requested:[['预留库存','reserve'],['取消','cancel']],reserved:[['模拟发货','ship'],['取消并释放库存','cancel']],shipped:[['模拟签收','deliver']]};if(o.fulfillment_mode){tool(e,btn('在报价与代发处理',()=>navigateStudio('commerce')));continue}if(transitions[o.state])tool(e,...transitions[o.state].map(([label,action])=>btn(label,async()=>{await post('orders/'+o.id,{action});await refresh()})))}}
+function renderInventory(){const p=$('inventory');p.replaceChildren();for(const x of data.inventory){const e=entry(p);e.append(node('h3',x.name));const n=field(e,'可售箱数',x.stock,'number'),price=field(e,'经销价 / 箱 USD',x.cost,'number');price.step='.01';n.min='0';tool(e,btn('保存模拟库存',async()=>{await post('inventory/'+x.id,{stock:Number(n.value),cost:price.value});await refresh()}))}}
+(async()=>{try{const s=await api('/api/session');loginState(s.authenticated);if(s.authenticated){await refresh();navigateStudio(Object.hasOwn(pageLabels,location.hash.slice(1))?location.hash.slice(1):'operations')}}catch(e){msg(e.message,true)}})();
+
+;
+
+'use strict';
+const pageLabels={operations:'我的生意',overview:'生意概况',territory:'区域市场',partners:'经销商名单',research:'品类研究',cards:'Agentive Mail',conversations:'客户消息',followups:'客户跟进',orders:'合作与订单',stock:'商品与库存',commerce:'报价与代发',system:'系统设置'};
+const followState={scheduled:'已安排',queued:'已到提醒时间',done:'已完成',cancelled:'已取消'};
+const followKind={manual_review:'手动安排的跟进',conversation_review:'检查客户消息',unanswered_request:'检查未回复的申请',after_reply:'回复后再次检查'};
+let studioPage='operations',readiness=null,manualRequest=null;
+const workspaceGroups={operations:'日常工作',overview:'日常工作',followups:'日常工作',territory:'开发市场',partners:'开发市场',research:'开发市场',cards:'合作与供货',conversations:'合作与供货',orders:'合作与供货',stock:'合作与供货',commerce:'合作与供货',system:'设置'};
+function rememberStudio(name){try{sessionStorage.setItem('jiebanren.currentView',name)}catch{}}
+function restoreStudio(){try{const name=sessionStorage.getItem('jiebanren.currentView');if(pageLabels[name])navigateStudio(name)}catch{}}
+function navigateStudio(name){if(!pageLabels[name])return;studioPage=name;if(location.hash!=='#'+name)history.pushState(null,'','#'+name);for(const page of document.querySelectorAll('[data-page]'))page.classList.toggle('hidden',page.dataset.page!==name);for(const b of document.querySelectorAll('[data-nav]')){if(b.dataset.nav===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}$('current-view').textContent=pageLabels[name];const group=$('workspace-group'),mobile=$('mobile-nav');if(group)group.textContent=workspaceGroups[name];if(mobile)mobile.value=name;rememberStudio(name);if(name==='operations'&&typeof loadOperations==='function')loadOperations();if(name==='territory'&&typeof loadTerritory==='function')loadTerritory();if(name==='system')loadReadiness();if(name==='commerce'&&typeof loadCommerce==='function')loadCommerce();if(name==='conversations'&&typeof loadConversations==='function')loadConversations();if(name==='research'&&typeof loadResearch==='function')loadResearch();window.scrollTo(0,0)}
+if($('mobile-nav')){$('mobile-nav').value=studioPage;$('mobile-nav').addEventListener('change',e=>navigateStudio(e.target.value))}
+for(const b of document.querySelectorAll('[data-nav],[data-go]'))b.addEventListener('click',()=>navigateStudio(b.dataset.nav||b.dataset.go));
+$('dealer-filter').addEventListener('input',()=>{if(data)render()});$('task-filter').addEventListener('change',()=>{if(data)renderTasks()});$('new-dealer').onclick=()=>{$('new-dealer-panel').classList.toggle('hidden');if(!$('new-dealer-panel').classList.contains('hidden'))$('add-dealer').querySelector('input').focus()};
+function empty(parent,text){parent.append(node('div',text,'empty-state'))}
+function pickDealer(id,section='partners'){selected=id;$('dealer-filter').value='';render();navigateStudio(section)}
+function dealerName(id){return data.dealers.find(d=>d.id===id)?.name||'未知客户'}
+function localDate(ts){return new Date(ts*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}
+function inputTime(ts){const d=new Date(ts*1000);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function attention(parent,title,detail,icon,action){const item=node('div',undefined,'attention-item'),content=node('div');content.append(node('strong',title),node('p',detail));if(action)content.append(btn('查看',action));item.append(node('span',icon,'attention-icon'),content);parent.append(item)}
+function renderStudio(){if(!data)return;$('dealer-count').textContent=data.dealers.length+' 家';$('nav-cards').textContent=data.offers.length||'';$('nav-tasks').textContent=data.tasks.filter(t=>t.state==='pending').length||'';
+ const regions=$('regions');regions.replaceChildren();const groups=new Map();for(const d of data.dealers){const r=groups.get(d.region)||{count:0,engaged:0,active:0};r.count++;if(data.intents.some(i=>i.dealer===d.id))r.engaged++;if(data.spaces.some(s=>s.dealer===d.id&&s.state==='active'))r.active++;groups.set(d.region,r)}
+ if(!groups.size)empty(regions,'尚未建立区域。载入示例或新增企业即可开始。');for(const [region,r] of groups){const e=node('div',undefined,'region-row'),head=node('div',undefined,'region-row-head');head.append(node('strong',region),node('span',r.count+' 家目标企业','muted'));const stats=node('div',undefined,'region-stats');stats.append(node('span','主动申请 '+r.engaged+' 家'),node('span','已开通采购权限 '+r.active+' 家'));const track=node('div',undefined,'progress-track'),part=node('span');part.style.width=(r.active/r.count*100)+'%';track.setAttribute('role','progressbar');track.setAttribute('aria-label','采购权限开通比例');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(r.count));track.setAttribute('aria-valuenow',String(r.active));track.append(part);e.append(head,stats,track);regions.append(e)}
+ const att=$('attention');att.replaceChildren();const pending=data.tasks.filter(t=>t.state==='pending');const drafts=data.offers.filter(o=>o.state==='draft');const planned=(data.followups||[]).filter(f=>f.state==='scheduled');if(drafts.length)attention(att,drafts.length+' 张邀请待确认','发布前确认产品与合作条件。','▤',()=>navigateStudio('cards'));if(pending.length)attention(att,pending.length+' 项待办','客户请求、订单或到期检查。','◷',()=>navigateStudio('followups'));if(planned.length)attention(att,planned.length+' 项已安排跟进','最近跟进：'+localDate(planned[0].due),'↻',()=>navigateStudio('followups'));if(!att.children.length)empty(att,'当前没有待处理事项。');
+ const recent=$('recent-events');recent.replaceChildren();if(!data.audit.length)empty(recent,'暂无记录。经营动作会在此处出现。');const eventNames={'dealer.created':'建立企业档案','evidence.imported':'添加客户资料','evidence.reviewed':'审核客户资料','offer.drafted':'准备合作邀请','offer.published':'发布合作邀请','email.exported':'导出邮件草稿','email.test_submitted':'本地测试投递','intent.explicit':'客户主动提交请求','agent.planned':'经营循环生成行动','followup.scheduled':'安排跟进','followup.awakened':'唤醒经营跟进','reply.published_in_card':'发布经审核的答复','space.activated':'开通采购权限','order.requested':'提交模拟订单','task.resolved':'完成经营待办'};for(const a of data.audit.slice(0,5)){const row=node('div',undefined,'readiness-row');row.append(node('strong',eventNames[a.kind]||a.kind),node('span',localDate(a.created)));recent.append(row)}
+ renderLibrary();renderSchedule();renderSpaces();if(studioPage==='system')renderReadiness();if(typeof refreshResearchPicker==='function')refreshResearchPicker();}
+function renderLibrary(){const parent=$('card-library');parent.replaceChildren();if(!data.offers.length){empty(parent,'暂无合作邀请。先选择经销商并审核企业证据，再生成合作邀请。');return}for(const o of data.offers){const c=node('article',undefined,'library-card'),art=node('div',undefined,'library-art');art.append(node('div','新品合作邀请','eyebrow'),node('h3',o.proposal.headline));const body=node('div',undefined,'library-body');body.append(node('strong',dealerName(o.dealer)),node('p',o.proposal.rationale));badge(body,states[o.state]||o.state);line(body,'邮件：'+(states[o.mail_state]||o.mail_state||'尚未发布')+' · SKU '+o.proposal.skus.join(', '));const buttons=[btn('编辑合作邀请',()=>pickDealer(o.dealer))];if(o.state==='published'&&o.expires>Date.now()/1000){buttons.push(link('邮件预览','/api/admin/offers/'+o.id+'/preview'),link('看看客户收到什么','/c/'+o.token))}tool(body,...buttons);c.append(art,body);parent.append(c)}}
+function renderSchedule(){const sel=$('schedule-dealer'),last=sel.value;sel.replaceChildren();const eligible=data.dealers.filter(d=>!d.suppressed);for(const d of eligible){const o=node('option',d.name+' · '+d.region);o.value=d.id;sel.append(o)}if(eligible.some(d=>d.id===last))sel.value=last;else if(eligible.some(d=>d.id===selected))sel.value=selected;$('schedule-form').querySelector('button').disabled=!eligible.length;if(!$('schedule-due').value)$('schedule-due').value=inputTime(Math.floor(Date.now()/1000)+86400);const parent=$('scheduled');parent.replaceChildren();const fs=data.followups||[];if(!fs.length)empty(parent,'尚未安排跟进。客户主动请求后会自动建立复核计划。');for(const f of fs){const e=node('div',undefined,'scheduled-card');e.append(node('strong',dealerName(f.dealer)));badge(e,followState[f.state]||f.state);e.append(node('p',(followKind[f.kind]||f.kind)+' · '+localDate(f.due)),node('p',f.detail));if(f.state==='scheduled'){const dt=field(e,'修改下次检查时间',inputTime(f.due),'datetime-local');tool(e,btn('调整时间',async()=>{await post('followups/'+f.id,{action:'reschedule',due:Math.floor(new Date(dt.value).getTime()/1000)});await refresh();msg('跟进时间已更新。')}),btn('取消计划',async()=>{if(confirm('取消这一项到期检查计划？')){await post('followups/'+f.id,{action:'cancel'});await refresh()}}))}parent.append(e)}}
+$('schedule-form').addEventListener('submit',e=>{e.preventDefault();const dealer=$('schedule-dealer').value,detail=$('schedule-detail').value.trim(),due=Math.floor(new Date($('schedule-due').value).getTime()/1000);if(!dealer||!detail||!Number.isFinite(due)){msg('请选择客户、下次要确认什么和时间。',true);return}const sig=JSON.stringify({dealer,detail,due});if(!manualRequest||manualRequest.sig!==sig)manualRequest={sig,id:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};act(async()=>{await post('dealers/'+dealer+'/followups',{detail,due,request_id:manualRequest.id});manualRequest=null;$('schedule-detail').value='';await refresh();msg('已在本机安排演示跟进。')})});
+function renderSpaces(){const parent=$('space-list');parent.replaceChildren();if(!data.spaces.length)empty(parent,'还没有开通采购的经销商。确认客户身份和合作条件后即可开通。');for(const s of data.spaces){const e=entry(parent);e.append(node('h3',dealerName(s.dealer)));badge(e,s.state==='active'?'已开通采购':'已撤销');const actions=[btn('查看合作详情',()=>pickDealer(s.dealer))];if(s.state==='active')actions.push(link('打开经销商采购页','/s/'+s.token));tool(e,...actions)}}
+async function loadReadiness(){try{readiness=await api('/api/admin/readiness');renderReadiness()}catch(e){msg(e.message,true)}}function renderReadiness(){const p=$('readiness');p.replaceChildren();if(!readiness){empty(p,'点击本页以读取接入状态。');return}for(const [name,status] of [['客户官网研究服务（Parallel）',readiness.research_configured?'已配置密钥，尚需真实调用验证':'未配置'],['AI 模型',readiness.model_configured?'已配置，尚需真实调用验证':'未配置'],['邮件交付','仅本机 SMTP 捕获测试'],['库存、价格与物流','已支持导入仓库文件；尚未连接真实库存和物流'],['支付与真实履约','关闭'],['持续经营','保存内部跟进提醒，不自动发消息']]){const r=node('div',undefined,'readiness-row');r.append(node('strong',name),node('span',status));p.append(r)}}
+
+
+;
+
+'use strict';
+let researchData=null,researchLoadSerial=0,researchSelection=new Set(),researchKey=null;
+const categoryState={adjacent_hypothesis:'适合一起销售的新品（待客户确认）',overlap_signal:'客户资料中已有同类商品',insufficient:'资料不足',unavailable:'暂不可供货'};
+const sourceState={official_domain:'官网同域（待验证归属）',third_party:'第三方来源',demo:'演示来源'};
+const runState={running:'执行中',completed:'已完成',failed:'失败',interrupted:'中断，需人工复核'};
+function researchId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
+function researchPath(action){return 'dealers/'+$('research-dealer').value+'/'+action}
+function refreshResearchPicker(){const sel=$('research-dealer');const last=studioPage==='research'?sel.value:selected;sel.replaceChildren();for(const d of data?.dealers||[]){const option=node('option',d.name+' · '+d.region+(d.suppressed?' · 已退订':''));option.value=d.id;sel.append(option)}if((data?.dealers||[]).some(d=>d.id===last))sel.value=last;else if(selected)sel.value=selected;$('research-content').classList.toggle('hidden',!sel.value);if(!sel.value)$('research-context').textContent='尚无企业，先在经销商名单中创建客户档案。'}
+async function loadResearch(){refreshResearchPicker();if(selected&&studioPage==='research'&&[...$('research-dealer').options].some(o=>o.value===selected))$('research-dealer').value=selected;await fetchResearch()}
+async function fetchResearch(){const id=$('research-dealer').value,serial=++researchLoadSerial;if(!id){researchData=null;return}const d=data.dealers.find(x=>x.id===id);$('research-context').textContent=[d.region,d.website,d.suppressed?'已退订：停止新研究与发布':'采购意向：不由资料推断'].filter(Boolean).join(' · ');$('research-provider').disabled=!!d.suppressed;$('research-assess').disabled=!!d.suppressed;try{const r=await api('/api/admin/'+researchPath('category-workspace'));if(serial!==researchLoadSerial)return;const key=r.assessment?.id||null;if(researchKey!==key){researchSelection=new Set(r.assessment?.report.candidates.filter(c=>c.eligible).map(c=>c.sku)||[]);researchKey=key}researchData=r;renderResearch(d)}catch(e){if(serial===researchLoadSerial)msg(e.message,true)}}
+$('research-dealer').onchange=()=>{selected=$('research-dealer').value;researchData=null;researchKey=null;researchSelection.clear();$('research-analysis').replaceChildren(node('p','读取经营证据…','muted'));fetchResearch()};
+$('research-refresh').onclick=()=>act(async()=>{await refresh();await fetchResearch()});
+$('research-fixture').onclick=()=>act(async()=>{selected=(await post('seed')).id;await refresh();$('research-dealer').value=selected;await fetchResearch();msg('已载入虚构演示企业与已审核样例证据。')});
+$('research-provider').onclick=()=>act(async()=>{if(!confirm('授权将公开企业名称、官网及区域发送到 Parallel，并使用当前 API 额度？'))return;const result=await post(researchPath('research-run'),{mode:'parallel',confirm:true,request_id:researchId()});await refresh();await fetchResearch();msg('研究完成：新增 '+result.result.imported+' 条待审核来源。')});
+$('research-import').onsubmit=e=>{e.preventDefault();act(async()=>{await post(researchPath('research-run'),{mode:'manual',request_id:researchId(),sources:[{url:$('research-url').value,excerpt:$('research-excerpt').value}]});$('research-import').reset();await refresh();await fetchResearch();msg('证据已导入，等待来源与内容审核。')})};
+$('research-assess').onclick=()=>act(async()=>{await post(researchPath('assess-category'));await fetchResearch();msg('新品推荐已保存。适合一起销售的新品（待客户确认）不代表采购意向。')});
+function sourceCard(parent,e,d){const x=node('article',undefined,'research-source');const head=node('div',undefined,'research-head');head.append(node('strong',sourceState[e.kind]||e.kind),node('span',e.verified?'已审核':'待审核',e.verified?'research-tag good':'research-tag'));const a=node('a',e.url,'research-url');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer';x.append(head,a,node('p',e.excerpt,'research-excerpt'));if(!e.verified&&!d.suppressed)x.append(btn('确认来源与摘录',async()=>{await post(researchPath('evidence/'+e.id+'/verify'),{verified:true});await refresh();await fetchResearch();msg('来源已人工审核。重新分析后方可生成草稿。')}));parent.append(x)}
+function renderResearch(d){const r=researchData,sourceBox=$('research-sources');sourceBox.replaceChildren();$('research-source-count').textContent=r.sources.filter(e=>e.verified).length+'/'+r.sources.length+' 已审核';if(!r.sources.length)empty(sourceBox,'暂无公开证据。可发起官网研究或导入已核验来源。');for(const e of r.sources)sourceCard(sourceBox,e,d);
+ const analysis=$('research-analysis');analysis.replaceChildren();const a=r.assessment;if(!a){empty(analysis,'尚无新品推荐。先审核来源，然后点击分析。')}else{const counts=node('div',undefined,'research-counts');for(const [label,n] of [['可探索',a.report.candidates.filter(x=>x.eligible).length],['已提及同类',a.report.candidates.filter(x=>x.state==='overlap_signal').length],['证据已审',a.report.reviewed_count]]){const v=node('div');v.append(node('strong',String(n)),node('span',label));counts.append(v)}analysis.append(counts,node('p',a.stale?'证据或供货能力已变化，请重新分析。':'分析版本 '+a.id.slice(0,8)+' · '+localDate(a.created),a.stale?'research-warning':'muted'));for(const c of a.report.candidates){const x=node('article',undefined,'research-candidate'),h=node('div',undefined,'research-head');h.append(node('strong',c.name),node('span',categoryState[c.state]||c.state,c.eligible?'research-tag good':'research-tag'));x.append(h,node('p',c.category+' · '+(c.available?'模拟可供货':'无可用库存')+' · 采购意向未知','muted'));for(const [label,refs] of [['相关证据',c.related],['同类提及',c.overlap],['待审核线索',c.pending]])for(const ref of refs){const v=node('div',undefined,'research-citation');v.append(node('span',label+' · '+ref.terms.join(', ')),node('small',sourceState[ref.kind]+' · '+ref.url));x.append(v)}if(!c.related.length&&!c.overlap.length&&!c.pending.length)line(x,'没有足够的证据支持该品类；不自动推荐。');if(c.eligible&&!a.stale&&!d.suppressed){const check=checkField(x,'纳入卡片');check.checked=researchSelection.has(c.sku);check.onchange=()=>{if(check.checked)researchSelection.add(c.sku);else researchSelection.delete(c.sku);renderDraftPanel(d)}}analysis.append(x)}line(analysis,'词汇命中仅用于提出合作假设，不代表客户实际在售、缺货或希望采购。')}
+ renderDraftPanel(d);const history=$('research-history');history.replaceChildren();for(const run of r.runs){const x=node('div',undefined,'readiness-row');x.append(node('strong',(run.mode==='parallel'?'Parallel 官网研究':'手动资料导入')+' · '+runState[run.state]),node('span',localDate(run.created)+' · '+(run.result.error||('新增来源 '+(run.result.imported??'—')))));history.append(x)}for(const run of r.drafts){const x=node('div',undefined,'readiness-row');x.append(node('strong','卡片生成 · '+runState[run.state]),node('span',localDate(run.created)+' · '+(run.error||run.offer||'待完成')));history.append(x)}if(!history.children.length)empty(history,'尚无运行历史。')}
+function renderDraftPanel(d){const p=$('research-draft');p.replaceChildren();const a=researchData?.assessment;if(!a||a.stale||!researchSelection.size||d.suppressed){empty(p,'需要有效的新品推荐与至少一个有依据的可供货候选项。');return}const chosen=a.report.candidates.filter(c=>researchSelection.has(c.sku));p.append(node('p','拟交付新品类：'+chosen.map(c=>c.name).join(' / ')));const confirmBox=checkField(p,'已审核支持证据与品类拓展假设（未确认客户采购意向）');const model=checkField(p,'外部模型生成提案（演示未接入）');p.append(btn('生成专属合作邀请',async()=>{if(!confirmBox.checked)throw new Error('请先确认资料与品类拓展假设。');if(model.checked&&!confirm('授权将确认资料与选定商品描述发送给已配置的 AI 模型？'))return;const r=await post(researchPath('assessed-draft'),{assessment_id:a.id,skus:[...researchSelection],confirmed:true,use_ai:model.checked,provider_confirm:model.checked,request_id:researchId()});await refresh();await fetchResearch();msg('卡片 '+r.id.slice(0,8)+' 已生成，尚未发布。')},'primary'));const drafts=data.offers.filter(o=>o.dealer===d.id&&o.proposal.assessment_id===a.id);for(const o of drafts){const x=node('article',undefined,'research-offer');x.append(node('h3',o.proposal.headline),node('p',o.proposal.rationale),node('p','SKU: '+o.proposal.skus.join(', '),'muted'));badge(x,states[o.state]||o.state);if(o.state==='draft'){const yes=checkField(x,'已审核英文提案、供货条件和演示声明');x.append(btn('审核并发布',async()=>{await post('offers/'+o.id+'/publish',{approved:yes.checked});await refresh();await fetchResearch();msg('合作邀请已发布，未对外发信。')}))}else if(o.state==='published'){tool(x,link('打开看看客户收到什么','/c/'+o.token),link('邮件预览','/api/admin/offers/'+o.id+'/preview'),btn('进入客户档案 / 邮件导出',()=>pickDealer(d.id)))}p.append(x)}}
+
+;
+
+'use strict';
+let conversationData=null,conversationSelected=null,conversationGeneration=0;
+async function loadConversations(){const gen=++conversationGeneration;try{const result=await api('/api/admin/conversations');if(gen!==conversationGeneration)return;conversationData=result;if(!result.threads.some(t=>t.id===conversationSelected))conversationSelected=result.threads[0]?.id||null;renderConversations()}catch(e){msg(e.message,true)}}
+$('conversation-reload').onclick=()=>act(loadConversations);
+function renderConversations(){const root=$('conversation-list'),detail=$('conversation-detail');root.replaceChildren();if(!conversationData.threads.length){empty(root,'暂无已发布的合作邀请。');detail.replaceChildren(node('p','先在合作邀请发布专属卡片。','muted'));return}for(const t of conversationData.threads){const b=node('button',undefined,'thread-item');b.type='button';b.setAttribute('aria-current',String(t.id===conversationSelected));b.append(node('strong',t.name),node('span',t.headline+' · '+t.id.slice(-6),'chat-label'),node('span',(t.available?'合作邀请开放':'卡片不可访问')+' · '+t.messages.length+' 条消息','muted'),node('span',t.pending.length?t.pending.length+' 条待审核':'暂无待审核','pending'));b.onclick=()=>{conversationSelected=t.id;renderConversations()};root.append(b)}const t=conversationData.threads.find(x=>x.id===conversationSelected);if(!t)return;detail.replaceChildren();const head=node('div',undefined,'thread-head');const title=node('div');title.append(node('h2',t.name),node('p',t.headline+' · '+t.id.slice(-6),'muted'));head.append(title,node('span',t.available?'卡片开放':'已关闭','badge'));detail.append(head);const log=node('div',undefined,'chat-log');for(const m of t.messages){const box=node('div',undefined,'chat-message '+m.author);box.append(node('small',({buyer:'经销商',assistant:'自动收件确认',supplier:'已审核的回复'})[m.author]+' · '+(m.channel==='email'?'邮件（仅供应商可见）':'合作邀请')+' · '+localDate(m.created)),node('p',m.body));log.append(box)}if(!t.messages.length)line(log,'客户还没有发消息。只打开邀请页面不会产生会话。');detail.append(log);if(t.available&&t.pending.length){const composer=node('div',undefined,'chat-controls');const select=node('select');select.setAttribute('aria-label','选择待答复消息');for(const id of t.pending){const m=t.messages.find(x=>x.id===id),opt=node('option',(m.channel==='card'?'卡片':'邮件')+' · '+m.body.slice(0,100));opt.value=id;select.append(opt)}composer.append(node('h3','准备回复客户'),select);const text=field(composer,'给客户的英文回复','','textarea');text.maxLength=3000;const suggestion=node('p','先检查内容，再确认回复。','muted');const suggest=async(mode)=>{if(mode==='model'&&!confirm('允许向已配置的模型发送当前选中的客户消息及示例商品描述？请先确认消息不含敏感或未经授权的信息。'))return;const draft=await post('conversations/'+t.id+'/draft',{parent:select.value,mode,allow_external:mode==='model',request_id:researchId()});if(draft.state!=='ready')throw new Error('答复草稿尚未完成');text.value=draft.body;suggestion.textContent='已生成 '+(mode==='model'?'AI':'规则')+' 草稿，请检查并编辑后审核。';approval.checked=false};const saved=t.drafts?.find(d=>d.parent===select.value&&d.state==='ready');if(saved)text.value=saved.body;tool(composer,btn('帮我写回复',()=>suggest('rule')),...(conversationData.model_configured?[btn('让 AI 写回复草稿',()=>suggest('model'))]:[]));composer.append(suggestion);select.onchange=()=>{text.value=t.drafts?.find(d=>d.parent===select.value&&d.state==='ready')?.body||'';approval.checked=false};const approval=checkField(composer,'已核验事实、供货条件及沟通权限');const send=btn('确认回复',async()=>{if(!approval.checked)throw new Error('请先已审核的回复。');await post('conversations/'+t.id+'/reply',{parent:select.value,body:text.value,approved:true,request_id:researchId()});await loadConversations();await refresh();msg('答复已保存。卡片消息可由客户查看；邮件答复尚未对外发送。')},'primary');composer.append(send);detail.append(composer)}
+const imp=node('details',undefined,'chat-details');imp.append(node('summary','高级选项：导入已确认的邮件回复 (.eml)'));const raw=field(imp,'粘贴原始 EML（包括邮件头）','','textarea');raw.maxLength=45000;const result=node('pre',undefined,'chat-status');let preview=null;const verified=checkField(imp,'已通过可信邮箱核验发件人和内容；邮件头本身不证明身份');const prevBtn=btn('解析并预览',async()=>{preview=await post('conversations/'+t.id+'/preview-email',{raw:raw.value});result.textContent=preview.sender+'\n'+preview.subject+'\n\n'+preview.body;verified.checked=false});const importBtn=btn('确认导入邮件',async()=>{if(!preview||!verified.checked)throw new Error('请先预览并确认邮件来源。');await post('conversations/'+t.id+'/import-email',{raw:raw.value,fingerprint:preview.fingerprint,verified:true});await loadConversations();await refresh();msg('邮件已关联到该商业对话，未自动判定购买意向。')},'primary small');tool(imp,prevBtn,importBtn);imp.append(result);if(t.available)detail.append(imp);const delivery=node('div',undefined,'chat-details');delivery.append(node('h3','邮件答复测试与投递记录'));line(delivery,'本地 SMTP 仅使用虚构地址；外部 SMTP 只允许认证邮箱自测，不传客户内容。未接入生产发信。');for(const m of t.messages.filter(m=>m.author==='supplier'&&m.channel==='email')){const r=entry(delivery);r.append(node('p',m.body));for(const mode of ['local','qa_smtp']){const existing=t.deliveries.find(x=>x.message===m.id&&x.mode===mode);if(existing)line(r,mode+' · '+existing.state+' · '+existing.recipient);else if(t.available&&(mode==='local'||conversationData.smtp_configured)){tool(r,btn(mode==='local'?'发送本地测试答复':'认证邮箱 SMTP 自测',async()=>{if(!confirm('仅进行测试投递，不发送给真实客户，继续？'))return;try{await post('conversations/'+t.id+'/send-test',{message:m.id,mode,confirm:true});msg('SMTP 已接受测试消息，不代表收件箱送达。')}finally{await loadConversations()}}))}}}detail.append(delivery)}
+
+;
+
+'use strict';
+let supplyWorkspace=null;
+const dollars=n=>'$'+Number(n).toFixed(2);
+async function loadCommerce(){try{supplyWorkspace=await api('/api/admin/commerce');renderCommerce()}catch(e){msg(e.message,true)}}
+function renderCommerce(){if(!data||!supplyWorkspace)return;const w=supplyWorkspace,root=$('warehouse-overview');root.replaceChildren();for(const [name,value,detail] of [['当前仓库',w.warehouse.name,w.warehouse.source],['可售库存',w.inventory.reduce((n,p)=>n+p.stock,0)+' 箱',w.inventory.length+' 种商品 · 不含已预留库存'],['供货状态',w.fresh?'可用于试点报价':'库存数据已过期',w.warehouse.as_of?localDate(w.warehouse.as_of):'初始样例目录'],['配送邮编范围',w.warehouse.shipping.demo_zip_prefixes.length+' 个 ZIP3','基础运费 '+dollars(w.warehouse.shipping.base_per_order)]]){const card=node('div',undefined,'supply-stat');card.append(node('small',name),node('strong',value),node('span',detail));root.append(card)}
+$('provider-status').textContent=w.provider_configured?'已配置只读 HTTPS 快照接口；仍需实际验证。':'还没有连接真实仓库系统。可以查看示例或导入仓库文件。';$('snapshot-fetch').disabled=!w.provider_configured;
+const list=$('snapshot-list');list.replaceChildren();for(const r of w.imports){const box=entry(list);box.append(node('h3',r.snapshot.warehouse),node('span',r.state==='applied'?'已生效':'待审核','badge'));line(box,r.snapshot.source+' · '+localDate(r.snapshot.as_of));const table=node('div',undefined,'supply-lines');for(const p of r.snapshot.products){const old=w.inventory.find(x=>x.id===p.sku);table.append(node('div',p.sku+' · '+(r.state==='staged'?'当前 '+old.stock+' → 拟导入 '+p.available+' 箱 · '+dollars(old.cost)+' → '+dollars(p.dealer_price):'导入时 '+p.available+' 箱 · '+dollars(p.dealer_price))))}box.append(table);line(box,'ZIP3: '+r.snapshot.shipping.demo_zip_prefixes.join(', ')+' · 基础运费 '+dollars(r.snapshot.shipping.base_per_order));if(r.state==='staged'){const checked=checkField(box,'已与仓库核对可售库存及未完成订单，批准应用');tool(box,btn('确认更新库存与价格',async()=>{await post('commerce/imports/'+r.id+'/apply',{approved:checked.checked,reconciled:checked.checked});await refresh();await loadCommerce();msg('快照已生效。过时的订单报价必须重新检查。')},'primary small'))}}
+if(!w.imports.length)empty(list,'还没有导入仓库数据。');const ed=$('terms-editor');ed.replaceChildren();const dealerSelect=node('select');dealerSelect.setAttribute('aria-label','经销商');for(const d of data.dealers){if(d.suppressed)continue;const op=node('option',d.name);op.value=d.id;dealerSelect.append(op)}ed.append(dealerSelect);const discount=field(ed,'经销折扣 (%)','0','number');discount.min='0';discount.max='30';discount.step='.01';function pick(){discount.value=(w.terms.find(t=>t.dealer===dealerSelect.value)?.discount_bps||0)/100}dealerSelect.onchange=pick;pick();const ok=checkField(ed,'已批准此企业的经销价格与折扣');const save=btn('保存经销政策',async()=>{const value=Number(discount.value);if(discount.value===''||!Number.isFinite(value)||Math.abs(value*100-Math.round(value*100))>1e-6)throw new Error('请输入最多两位小数的折扣');await post('commerce/dealers/'+dealerSelect.value+'/terms',{discount_bps:Math.round(value*100),approved:ok.checked});await refresh();await loadCommerce();msg('经销价格与折扣已保存。')},'primary small');save.disabled=!dealerSelect.options.length;ed.append(save);const tl=$('terms-list');tl.replaceChildren();for(const r of w.terms){const e=entry(tl);e.append(node('strong',dealerName(r.dealer)),node('p','基础价折扣 '+(r.discount_bps/100).toFixed(2)+'%','muted'))}
+const f=$('fulfillment-list');f.replaceChildren();if(!w.fulfillments.length)empty(f,'等待经销商通过限时报价发起代发订单。');for(const r of w.fulfillments){const o=data.orders.find(o=>o.id===r.order_id);if(!o)continue;const e=entry(f);e.append(node('h3',o.quote.name+' × '+o.quote.quantity),node('span',states[r.state]||r.state,'badge'));line(e,dealerName(r.dealer)+' · '+r.reference+' · '+dollars(o.quote.total_cents/100)+' · ZIP '+o.quote.zip);line(e,'不显示供应商身份的模拟代发 · '+(r.tracking?r.carrier+' / '+r.tracking:'暂无物流单号'));const change=async action=>{await post('orders/'+r.order_id,{action});await refresh();await loadCommerce()};if(r.state==='requested')tool(e,btn('预留库存',()=>change('reserve'),'primary small'),btn('取消订单',()=>change('cancel')));if(r.state==='reserved'){const carrier=field(e,'模拟承运商','Demo Carrier'),track=field(e,'模拟追踪编号','DEMO-'+r.order_id.slice(-8));const approve=checkField(e,'确认仅记录模拟发货，不调用真实物流');tool(e,btn('登记模拟发货',async()=>{await post('commerce/orders/'+r.order_id+'/dispatch',{carrier:carrier.value,tracking:track.value,approved:approve.checked});await refresh();await loadCommerce()},'primary small'),btn('取消并释放库存',()=>change('cancel')))}if(r.state==='shipped')tool(e,btn('确认模拟签收',()=>change('deliver'),'primary small'))}
+const l=$('launch-list');l.replaceChildren();if(!w.launches.length)empty(l,'经销商主动申请销售支持后将出现在这里。');for(const r of w.launches){const e=entry(l);e.append(node('strong',dealerName(r.dealer)+' · '+r.sku),node('p',localDate(r.created)+' · 销售支持申请已建立','muted'));tool(e,btn('查看客户跟进',()=>pickDealer(r.dealer,'followups')))}}
+$('commerce-refresh').onclick=()=>act(async()=>{await refresh();await loadCommerce()});$('snapshot-example').onclick=()=>act(async()=>{$('snapshot-json').value=JSON.stringify(await api('/api/admin/commerce/example'),null,2);$('snapshot-advanced').open=true;$('snapshot-json').scrollTop=0});$('snapshot-stage').onclick=()=>act(async()=>{let v;try{v=JSON.parse($('snapshot-json').value)}catch{throw new Error('JSON 格式无效')}await post('commerce/stage',v);$('snapshot-advanced').open=false;await loadCommerce();msg('仓库快照已暂存，库存尚未修改。')});$('snapshot-fetch').onclick=()=>act(async()=>{if(!confirm('允许读取已配置的外部 WMS 快照？仅 GET，不修改仓库。'))return;await post('commerce/fetch',{confirm:true});await loadCommerce();msg('已暂存只读快照，尚未应用。')});
+
+$('snapshot-file-button').onclick=()=>$('snapshot-file').click();$('snapshot-file').onchange=()=>act(async()=>{const f=$('snapshot-file').files[0];if(!f)return;try{if(f.size>65536)throw new Error('文件超过 64 KB；请导出单仓库标准快照');let v;try{v=JSON.parse(await f.text())}catch{throw new Error('仓库文件不是有效 JSON')}await post('commerce/stage',v);await loadCommerce();msg('仓库文件已暂存，请审核后应用。')}finally{$('snapshot-file').value=''}});
+
+;
+
+'use strict';
+let territoryData=null,territoryHub=null,territorySelected=null,territoryZoom=1,territoryRadius=null;
+const territoryStages={research:'待了解客户',card:'待准备合作邀请',publish:'邀请待确认',relationship:'尚未建立沟通',conversation:'客户已主动联系',first_order:'已开通采购 · 等首单',growth:'模拟已收货 · 待跟进',excluded:'已退订',prospect:'寻找更多经销商'};
+const territoryKinds={research:'了解客户在卖什么',card:'为客户准备合作邀请',publish:'确认并发布合作邀请',relationship:'想办法联系客户',conversation:'回复客户提出的需求',first_order:'帮助客户完成首单',growth:'补货和增加新品',prospect:'寻找当地经销商'};
+const territoryNS='http://www.w3.org/2000/svg';
+function territorySvg(tag,attrs,parent){const el=document.createElementNS(territoryNS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(parent)parent.append(el);return el}
+function territoryTxt(parent,x,y,t,attrs={}){const el=territorySvg('text',{x,y,...attrs},parent);el.textContent=t;return el}
+function territoryCurrent(){return territoryData?.hubs.find(h=>h.id===territoryHub)}
+function territoryZones(){return (territoryData?.zones||[]).filter(z=>z.hub===territoryHub)}
+function territoryButton(text,fn,cls='btn'){const b=node('button',text,cls);b.type='button';b.onclick=fn;return b}
+function territoryPreview(){return globalThis.TERRITORY_PREVIEW===true}
+function territoryWrite(fn){if(territoryPreview()){msg('离线预览只展示交互，正式版启动后可保存设置与经营任务。');return}act(async()=>{await fn();await refresh();msg('市场开发状态已更新。')})}
+async function loadTerritory(){try{territoryData=await api('/api/admin/territory');if(!territoryData.hubs.some(h=>h.id===territoryHub)){territoryHub=territoryData.hubs[0]?.id||null;territoryRadius=null;territoryZoom=1}if(!territoryZones().some(z=>z.id===territorySelected))territorySelected=territoryZones()[0]?.id||null;renderTerritory()}catch(e){msg(e.message,true)}}
+function territorySelect(id){territorySelected=id;renderTerritory()}
+function territoryDistance(h,z){return z.distance_km}
+function territoryIn(z){return z.distance_km<=(territoryRadius??territoryCurrent()?.radius??0)}
+function territoryDraw(){const p=$('territory-map');p.replaceChildren();const h=territoryCurrent(),zs=visibleZones();if(!h){p.append(node('span','尚未配置海外仓，载入示例或添加真实区域。'));return}
+ const svg=territorySvg('svg',{viewBox:p.clientWidth<500?'95 0 490 390':'0 0 700 390',role:'group','aria-label':'市场开发覆盖规划图'},p),defs=territorySvg('defs',{},svg);const pattern=territorySvg('pattern',{id:'territory-grid',width:35,height:35,patternUnits:'userSpaceOnUse'},defs);territorySvg('path',{d:'M35 0H0V35',fill:'none',stroke:'#35544c','stroke-width':.6},pattern);territorySvg('rect',{width:700,height:390,fill:'url(#territory-grid)'},svg);
+ const r=territoryRadius??h.radius;const max=Math.max(h.radius,r,...zs.map(z=>z.distance_km),40);const factor=155/max*territoryZoom,cx=340,cy=190;
+ const project=z=>({x:cx+(z.lon-h.lon)*111.195*Math.cos(h.lat*Math.PI/180)*factor,y:cy-(z.lat-h.lat)*111.195*factor});
+ for(const n of [r/2,r])territorySvg('circle',{cx,cy,r:n*factor,fill:n===r?'#5a9260':'none','fill-opacity':.16,stroke:'#9ec895','stroke-width':1,'stroke-dasharray':n===r?'6 5':'2 5'},svg);
+ territoryTxt(svg,18,23,'海外仓周边市场',{fill:'#8eb5a6','font-size':10,'letter-spacing':1.8});territoryTxt(svg,18,40,'北 ↑ · 距离示意',{fill:'#8eb5a6','font-size':10});
+ const plot=territorySvg('g',{},svg);for(const z of zs){const {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;territorySvg('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:territoryIn(z)?'#7da48a':'#516a63','stroke-width':1,'stroke-dasharray':'3 5'},plot)}
+ // Plot the warehouse first; a co-located city is offset for clickability, with a leader line.
+ territorySvg('rect',{x:cx-8,y:cy-8,width:16,height:16,rx:3,fill:'#cbea83',stroke:'#112e27','stroke-width':2},plot);
+ territoryTxt(plot,cx+3,cy-21,'仓库',{fill:'#cbea83','font-size':14,'text-anchor':'middle'});
+ let occupied=[];for(const z of zs){let {x,y}=project(z);if(x<5||x>695||y<10||y>380)continue;const ax=x,ay=y;if(Math.hypot(x-cx,y-cy)<10){x+=20;y+=16}const selected=z.id===territorySelected,col=!territoryIn(z)?'#80958e':z.active_count?'#70e2b8':'#eab879';const g=territorySvg('g',{class:'territory-point',role:'button',tabindex:0,'aria-label':z.name+' '+z.distance_km+' km','aria-pressed':selected},plot);if(x!==ax||y!==ay)territorySvg('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#9ab4a6'},g);territorySvg('circle',{cx:x,cy:y,r:18,fill:'transparent',class:'focus-ring',stroke:selected?'#f5f9ef':'transparent','stroke-width':1.5},g);territorySvg('circle',{cx:x,cy:y,r:selected?8:6,fill:col,stroke:'#152e2b','stroke-width':2},g);
+ const left=x<cx||x>562,anchor=left?'end':'start',lx=x+(left?-17:17)
+ let ly=y+(y<cy?-3:16);while(occupied.some(o=>Math.abs(o.x-lx)<105&&Math.abs(o.y-ly)<19))ly+=20
+ occupied.push({x:lx,y:ly});territoryTxt(g,lx,ly,z.name,{fill:selected?'#fff':'#d8e7dc','font-size':selected?16:14,'font-weight':selected?700:500,'text-anchor':anchor,stroke:'#132e2b','stroke-width':3,'paint-order':'stroke'});
+ g.addEventListener('click',()=>territorySelect(z.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();territorySelect(z.id)}})}
+ if(p.clientWidth<500)svg.querySelectorAll(':scope>text').forEach(t=>t.remove());const scale=50*factor;territorySvg('path',{d:`M${p.clientWidth<500?108:18} 340v5h${scale}v-5`,stroke:'#b3cabd',fill:'none','stroke-width':1.4},svg);territoryTxt(svg,p.clientWidth<500?108:18,333,'50 km',{fill:'#b3cabd','font-size':10});
+ $('territory-radius-label').textContent=`计划开发半径 ${r} km`;
+}
+function territoryMetric(parent,value,label,sub){const c=node('div',undefined,'territory-kpi');c.append(node('span',label),node('strong',value),node('small',sub));parent.append(c)}
+function renderTerritory(){if(!territoryData)return;const visible=visibleZones();if(!visible.some(z=>z.id===territorySelected))territorySelected=visible[0]?.id||null;const h=territoryCurrent(),zs=territoryZones(),p=$('territory-kpis');p.replaceChildren();const active=zs.reduce((n,z)=>n+z.active_count,0),delivered=zs.reduce((n,z)=>n+z.delivered_demo_count,0),inScope=zs.filter(territoryIn).length;territoryMetric(p,zs.length,'计划开发的城市','当前海外仓');territoryMetric(p,inScope,'开发半径内城市','仅按直线距离');territoryMetric(p,active,'已开通采购权限','不是实际销售覆盖');territoryMetric(p,delivered,'模拟收货的经销商','不代表真实成交');const hs=$('territory-hub-select');hs.replaceChildren();for(const x of territoryData.hubs){const o=node('option',x.name);o.value=x.id;hs.append(o)}if(h)hs.value=h.id;hs.disabled=!h;const r=territoryRadius??h?.radius??100;$('territory-radius').value=r;$('territory-radius-value').textContent=r+' km';$('territory-radius').disabled=!h;$('territory-save-radius').disabled=!h||territoryPreview()||territoryRadius===null;$('territory-zone-form').querySelector('button').disabled=!h||territoryPreview();one('.territory-map-foot span').textContent='直线距离示意 · 可估算运费的邮编前缀 '+Demo.state.db['/api/admin/commerce'].warehouse.shipping.demo_zip_prefixes.join('、');territoryDraw();renderTerritoryDetail();renderTerritoryTable();renderTerritoryActions();}
+function renderTerritoryDetail(){const p=$('territory-detail');p.replaceChildren();const z=territoryZones().find(z=>z.id===territorySelected);if(!z){p.append(node('h3','没有匹配的城市'),node('p','请更改区域筛选，或在下方添加经营城市。'));return}p.append(node('h3',z.name),node('p',z.distance_km+' km · 仓库至城市中心直线距离'),node('span',!territoryIn(z)?'超出计划开发范围':z.state==='paused'?'经营已暂停':'计划开发范围内','territory-tag'+(!territoryIn(z)?' out':'')));const k=node('div',undefined,'territory-mini-grid');for(const [n,label] of [[z.candidate_count,'潜在经销商'],[z.explicit_count,'主动联系我们'],[z.active_count+' / '+z.goal,'合作目标'],[z.delivered_demo_count,'模拟收货客户']]){const b=node('div');b.append(node('strong',n),node('span',label));k.append(b)}p.append(k,node('h4','本城市合作目标'));const goal=node('input');goal.type='number';goal.min=1;goal.max=100;goal.value=z.goal;goal.setAttribute('aria-label','计划合作多少家经销商');const row=node('div',undefined,'territory-inline');row.append(goal,territoryButton('保存目标',()=>territoryWrite(()=>post('territory/zones/'+z.id+'/settings',{state:z.state,goal:Number(goal.value)}))),territoryButton(z.state==='paused'?'恢复经营':'暂停经营',()=>territoryWrite(()=>post('territory/zones/'+z.id+'/settings',{state:z.state==='paused'?'running':'paused',goal:z.goal}))));p.append(row,node('h4','经销商名单'));
+ if(!z.dealers.length)p.append(node('p','这个城市还没有客户，请先添加经销商。'));
+ for(const d of z.dealers){const q=node('div',undefined,'territory-dealer');q.append(node('strong',d.name),node('span',territoryStages[d.stage]||d.stage));if(!territoryPreview())q.append(territoryButton('查看企业档案',()=>pickDealer(d.id,'partners')));p.append(q)}
+ const sel=node('select');sel.setAttribute('aria-label','把客户归入城市');const first=node('option','选择尚未归入城市的客户');first.value='';sel.append(first);for(const d of territoryData.unassigned){const op=node('option',d.name);op.value=d.id;sel.append(op)}const a=node('div',undefined,'territory-inline'),ab=territoryButton('分配',()=>{if(!sel.value){msg('请先选择企业。',true);return}territoryWrite(()=>post('territory/zones/'+z.id+'/assign',{dealer:sel.value}))});ab.disabled=territoryPreview()||!territoryData.unassigned.length;a.append(sel,ab);p.append(a);if(!territoryPreview())p.append(territoryButton('新增经销商',()=>navigateStudio('partners')));
+}
+function renderTerritoryTable(){const p=$('territory-table');p.replaceChildren();const f=$('territory-filter').value,zs=territoryZones().filter(z=>f==='all'||f==='inside'&&territoryIn(z)||f==='outside'&&!territoryIn(z)||f==='active'&&z.active_count);if(!zs.length){p.append(node('div','没有符合条件的区域。','territory-empty'));return}const table=node('table',undefined,'territory-table'),th=node('thead'),tr=node('tr');for(const t of ['城市','距仓库','候选','合作 / 目标','状态'])tr.append(node('th',t));th.append(tr);table.append(th);const body=node('tbody');for(const z of zs){const row=node('tr',undefined,z.id===territorySelected?'selected':'');const n=node('td');n.append(territoryButton(z.name,()=>territorySelect(z.id),'territory-city'));row.append(n,node('td',z.distance_km+' km'),node('td',z.candidate_count),node('td',z.active_count+' / '+z.goal),node('td',!territoryIn(z)?'范围外':z.state==='paused'?'暂停':z.active_count?'已开通采购':'待开发'));body.append(row)}table.append(body);p.append(table)}
+function renderTerritoryActions(){const p=$('territory-actions');p.replaceChildren();const zoneIds=new Set(visibleZones().map(z=>z.id));const xs=territoryData.actions.filter(a=>zoneIds.has(a.territory)&&a.state==='pending');$('territory-action-count').textContent=xs.length+' 项待处理';const ordered=xs.slice().sort((a,b)=>Number(b.territory===territorySelected)-Number(a.territory===territorySelected));for(const a of ordered.slice(0,12)){const z=territoryZones().find(z=>z.id===a.territory);const el=node('div',undefined,'territory-action');el.append(node('span',z.name,'territory-tag'),node('strong',territoryKinds[a.kind]||a.kind),node('p',a.detail));const row=node('div',undefined,'territory-inline');if(a.subject!=='region'&&!territoryPreview())row.append(territoryButton('打开关联档案',()=>pickDealer(a.subject,a.kind==='research'||a.kind==='card'?'research':a.kind==='conversation'?'conversations':'partners')));if(!territoryPreview())row.append(territoryButton('记录处理结果',()=>{const note=prompt('输入真实处理结果（不会自动发送消息）');if(note?.trim())territoryWrite(()=>post('territory/actions/'+a.id+'/resolve',{note:note.trim()}))}));el.append(row);p.append(el)}if(!xs.length)p.append(node('div','暂无待处理经营行动。运行计划后会根据当前业务状态生成。','territory-empty'));if(xs.length>12)p.append(node('div','仅展示前 12 项，处理后可查看后续行动。','territory-empty'))}
+$('territory-hub-select').onchange=e=>{territoryHub=e.target.value;territorySelected=territoryZones()[0]?.id;territoryRadius=null;territoryZoom=1;renderTerritory()};$('territory-filter').onchange=renderTerritoryTable;$('territory-radius').oninput=e=>{territoryRadius=Number(e.target.value);renderTerritory()};$('territory-fit').onclick=()=>{territoryZoom=1;territoryDraw()};$('territory-plus').onclick=()=>{territoryZoom=Math.min(3,territoryZoom*1.25);territoryDraw()};$('territory-minus').onclick=()=>{territoryZoom=Math.max(.5,territoryZoom/1.25);territoryDraw()};$('territory-save-radius').onclick=()=>{const h=territoryCurrent();if(h)territoryWrite(async()=>{await post('territory/hub',{...h,radius:territoryRadius});territoryRadius=null;await post('territory/run')})};$('territory-demo').onclick=()=>{if(territoryPreview()){territoryRadius=null;territoryZoom=1;territorySelected=territoryZones()[0]?.id;renderTerritory();return}if(confirm('载入虚构 Tampa 仓库与城市规划样例？不会创建真实订单。'))territoryWrite(async()=>{await post('territory/demo',{confirm:true});territoryHub=null;territoryRadius=null})};$('territory-run').onclick=()=>territoryWrite(()=>post('territory/run'));
+$('territory-hub-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=Object.fromEntries(new FormData(f));territoryWrite(async()=>{const h=await post('territory/hub',{name:v.name,lat:Number(v.lat),lon:Number(v.lon),radius:Number(v.radius)});territoryHub=h.id;territoryRadius=null;f.reset()})};$('territory-zone-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=Object.fromEntries(new FormData(f));if(!territoryHub)return;territoryWrite(async()=>{const z=await post('territory/zone',{hub:territoryHub,name:v.name,lat:Number(v.lat),lon:Number(v.lon),goal:Number(v.goal)});territorySelected=z.id;await post('territory/run');f.reset()})};
+
+;
+
+'use strict';
+const opsPlain=typeof plainSystem==='function'?plainSystem:(x=>x),opsDetail=typeof plainDetail==='function'?plainDetail:(x=>x);
+let opsData=null,opsTab='plan',opsLoading=false,opsDirty=false,opsEditRevision=null;
+const opsPreview=globalThis.OPERATIONS_PREVIEW===true;
+const opsTime=ts=>ts?new Date(ts*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+function opsEl(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);if(cls)e.className=cls;return e}
+function opsEmpty(p,t){p.append(opsEl('div',t,'ops-empty'))}
+function opsButton(txt,fn){const b=opsEl('button',txt,'btn small');b.type='button';b.onclick=fn;return b}
+function opsNotify(t,bad=false){if(opsPreview){const n=$('ops-preview-notice');if(n)n.textContent=t}else msg(t,bad)}
+async function opsNavigate(page,dealer,territory,action){if(opsPreview){opsNotify('离线预览 · 正式版将打开原经营工作台：'+page+'。不会执行外部操作。');return}if(dealer&&data?.dealers.some(d=>d.id===dealer)){selected=dealer;$('dealer-filter').value='';render();if(page==='followups'){$('task-filter').value='selected';renderTasks()}}navigateStudio(page);if(page==='territory'&&territory&&typeof loadTerritory==='function'){await loadTerritory();if(studioPage!==page)return;const z=territoryData?.zones.find(x=>x.id===territory);if(z){territoryHub=z.hub;territoryRadius=null;territoryZoom=1;territorySelect(z.id)}}if(page==='conversations'&&dealer&&typeof loadConversations==='function'){await loadConversations();if(studioPage!==page)return;const threads=conversationData?.threads.filter(t=>t.dealer===dealer)||[];const source=data?.tasks.find(t=>t.id===action?.id)?.source||'';const message=source.startsWith('conversation:')?source.slice(13):null;const t=threads.find(t=>message&&t.messages.some(m=>m.id===message))||threads.find(t=>t.pending.length)||threads[0];if(t){conversationSelected=t.id;renderConversations()}}}
+
+// A single customer story, rendered from the existing read-only dashboard and conversation APIs.
+let journeyDealerId=null,journeyThreads=[],journeyMessagesKnown=false;
+const journeySkuNames={coping:'泳池压顶石',pavers:'天然石材铺路砖',tiles:'户外石材地砖'};
+function journeyMoney(c){return Number.isFinite(c)?'$'+(c/100).toFixed(2):'待确认'}
+function journeyProductName(x){return journeySkuNames[x?.id||x?.sku]||x?.name||'商品'}
+function journeyOpen(page,dealer,group,action){if(page==='cards'&&dealer){pickDealer(dealer,'cards');return}if(page==='stock'||page==='orders'){navigateStudio(page);return}opsNavigate(page,dealer,group?.territory,action)}
+function journeyStory(){const root=$('journey-content'),picker=$('journey-dealer');if(!root||!picker||!data)return;const ds=data.dealers||[],eligible=ds.filter(d=>!d.suppressed);const prior=opsData?.queue?.find(g=>g.dealer&&eligible.some(d=>d.id===g.dealer));if(!eligible.some(d=>d.id===journeyDealerId))journeyDealerId=prior?.dealer||eligible[0]?.id||null;picker.replaceChildren();if(!eligible.length){picker.disabled=true;const e=opsEl('option','暂时没有可联系的经销商');picker.append(e);root.replaceChildren();const b=opsEl('div',undefined,'journey-box');b.append(opsEl('strong','先选准备在本地销售的商品，再建立经销商名单。'),opsEl('p','还没有经销商，不会凭空产生合作。'),opsButton('查看商品与库存',()=>navigateStudio('stock')),opsButton('添加经销商',()=>navigateStudio('partners')));root.append(b);return}picker.disabled=false;for(const d of eligible){const o=opsEl('option',d.name);o.value=d.id;picker.append(o)}picker.value=journeyDealerId;const d=eligible.find(x=>x.id===journeyDealerId),id=d.id;const offers=(data.offers||[]).filter(o=>o.dealer===id).sort((a,b)=>b.created-a.created),published=offers.find(o=>o.state==='published'&&o.expires>Date.now()/1000),offer=published||offers.find(o=>o.state==='draft'),products=(offer?.proposal?.skus||[]).map(sku=>(data.inventory||[]).find(x=>x.id===sku)).filter(Boolean);const intents=(data.intents||[]).filter(i=>i.dealer===id),threads=journeyThreads.filter(t=>t.dealer===id),buyerMessages=threads.flatMap(t=>(t.messages||[]).filter(m=>m.author==='buyer')).sort((a,b)=>b.created-a.created);const tasks=(data.tasks||[]).filter(t=>t.dealer===id&&t.state==='pending'),space=(data.spaces||[]).find(x=>x.dealer===id&&x.state==='active'),orders=(data.orders||[]).filter(x=>x.dealer===id||space&&x.space===space.id).sort((a,b)=>b.created-a.created),order=orders[0],verified=(d.evidence||[]).some(e=>e.verified===1||e.verified===true),group=opsData?.queue?.find(g=>g.dealer===id),next=group?.actions?.[0],contacted=buyerMessages.length>0||intents.length>0;const now=Date.now()/1000;root.replaceChildren();const summary=opsEl('div',undefined,'journey-summary'),left=opsEl('div',undefined,'journey-box'),right=opsEl('div',undefined,'journey-box');left.append(opsEl('strong','我们能供什么？'),opsEl('p',products.length?'这家经销商的邀请中选了这些商品（当前演示库存及单箱经销价）：':'还没有为这家经销商选定新品。先核对他的业务，再从库存选择。'));for(const x of products){const r=opsEl('div',undefined,'journey-product');r.append(opsEl('span',journeyProductName(x)),opsEl('span',`${x.stock} 箱 · $${x.cost}/箱`));left.append(r)}const links=opsEl('div',undefined,'journey-links');links.append(opsButton(products.length?'查看商品库存':'帮客户选新品',()=>journeyOpen(products.length?'stock':'research',id,group)));if(published){links.append(link('预览拟发邮件','/api/admin/offers/'+published.id+'/preview'),link('体验客户卡片','/c/'+published.token))}left.append(links);right.append(opsEl('strong','为什么找这家店？'),opsEl('p',d.name+' · '+d.region));if(d.name==='Gulf Patio (demo)')right.append(opsEl('p','演示资料：经营庭院家具及户外生活用品，可以研究是否适合增加石材品类。'));else if(d.name==='Tampa Outdoor Supply (demo)')right.append(opsEl('p','演示资料：经营泳池设备及庭院用品，可评估按箱销售泳池压顶石。'));else right.append(opsEl('p',verified?'有已审核的业务资料；仍需确认新品匹配和实际合作意愿。':'尚未确认主营产品和合作能力，先做客户研究。'));right.append(opsEl('p',d.contact&&d.email?'已有登记的联系人与邮箱，仍需确认采购职责。':'尚无完整采购联系人信息。'));if(buyerMessages[0]){right.append(opsEl('small','客户原话'+(d.name.includes('(demo)')?'（模拟）':'')+'：'),opsEl('blockquote',buyerMessages[0].body,'journey-quote'));if(buyerMessages[0].body==='Demo inquiry: can we sell pool coping without stock?')right.append(opsEl('p','他问：我们能不能不囤货，就开始卖泳池压顶石？'))}else if(intents.length){right.append(opsEl('p','客户已主动提交：'+(plainIntentNames[intents[0].payload?.action]||'合作申请')+'。'))}else if(!journeyMessagesKnown)right.append(opsEl('p','消息记录尚未读取，不判断客户是否已回复。'));else right.append(opsEl('p','尚未记录客户主动咨询或申请，不能认定有采购意向。'));right.append(opsButton('查看客户资料',()=>pickDealer(id,'partners')));summary.append(left,right);root.append(summary);
+ const steps=opsEl('div',undefined,'journey-steps');const orderLabel=order?({'requested':'订单待审核','reserved':'库存已预留','shipped':'模拟发货','delivered':'模拟签收','cancelled':'订单已取消'}[order.state]||'已有订单记录'):'暂无订单';const mailLabel=published?(published.mail_state==='exported'?'邮件已导出，未证明发送':published.mail_state==='test_sent'?'仅测试投递':'邀请页已发布，未证明发送'):offer?'邀请草稿待审核':'还没准备邀请';const stepsData=[['了解这家店',verified?'有审核过的资料':'还要核验主营业务',verified,'partners'],['邀请他试卖新品',mailLabel,!!published,'cards'],['客户主动联系',contacted?'已有消息或合作申请':journeyMessagesKnown?'尚无主动联系':'消息待读取',contacted,'conversations'],['开通采购',space?'已开通模拟采购权限':'尚未开通',!!space,'orders'],['首单与代发',orderLabel,order?.state==='delivered','commerce']];let current=stepsData.findIndex(x=>!x[2]);stepsData.forEach(([title,desc,done,page],i)=>{const b=opsEl('button',undefined,'journey-step'+(done?' done':current===i?' current':''));b.type='button';b.append(opsEl('em',String(i+1).padStart(2,'0')+' · '+(done?'已有记录':current===i?'待推进':'查看详情')),opsEl('strong',title),opsEl('small',desc));b.onclick=()=>journeyOpen(page,id,group,page==='conversations'?next:undefined);steps.append(b)});root.append(steps);
+ const action=opsEl('div',undefined,'journey-next'),text=opsEl('div');let title=next?opsPlain(next.label):space&&order?.state==='delivered'?'检查收货反馈，了解后续补货需求':space?'查看采购与订单进度':contacted?'查看客户主动提出的需求':published?'核对联系渠道和合作邀请':'确认客户经营品类及新品匹配';const copingAsked=buyerMessages.some(m=>/\bpool coping\b/i.test(m.body)),copingInOffer=products.some(x=>x.id==='coping'),copingInStock=(data.inventory||[]).find(x=>x.id==='coping'&&x.stock>0),productGap=copingAsked&&!copingInOffer&&copingInStock;if(next?.kind==='conversation_review')title=productGap?'客户问泳池压顶石，原邀请还没包含它':'先弄清客户想卖什么、怎样供货';text.append(opsEl('small','接下来做什么'),opsEl('h3',title));if(next?.kind==='conversation_review')text.append(opsEl('p',productGap?`当前演示库存有 ${copingInStock.stock} 箱。先确认客户想卖的规格、收货区域及代发条件，再决定是否调整合作邀请。`:'查看客户原话，确认他实际想经营的品类、配送和供货条件，再准备答复。'));else if(next)text.append(opsEl('p',opsPlain(next.reason)));else text.append(opsEl('p','根据已有业务记录选择下一步，不代表 AI 已经完成工作。'));if(order?.quote){const q=order.quote;text.append(opsEl('p',`订单样例：${journeyProductName(q)} × ${q.quantity}，商品及配送估算 ${journeyMoney(q.total_cents)}；预期毛利 ${journeyMoney(q.margin_cents)}（非实际收入）。`))}const follow=(data.followups||[]).filter(f=>f.dealer===id&&f.state==='scheduled').sort((a,b)=>a.due-b.due)[0];if(follow)text.append(opsEl('small','下次检查：'+opsTime(follow.due)));action.append(text);const goto=next?.page||(space?'orders':contacted?'conversations':published?'cards':'research'),button=opsEl('button',goto==='conversations'?'查看客户消息与回复':goto==='commerce'?'查看代发和收货':goto==='research'?'查看新品建议':'查看下一步','primary');button.type='button';button.onclick=()=>journeyOpen(goto,id,group,next);action.append(button);root.append(action);root.append(opsEl('p','本地试点：这里展示已有模拟记录。不会自动发送邮件、产生真实订单或发货；请核对未完成事项，避免重复执行。','journey-note'));
+}
+$('journey-dealer').addEventListener('change',e=>{journeyDealerId=e.target.value;journeyStory()});
+
+async function loadOperations(){if(opsLoading)return;opsLoading=true;try{const n=await api('/api/admin/operations');if(!opsPreview&&(!$('app')||$('app').classList.contains('hidden')))return;opsData=n;journeyMessagesKnown=false;journeyThreads=[];try{const conversations=await api('/api/admin/conversations');journeyThreads=conversations.threads||[];journeyMessagesKnown=true}catch{}renderOperations()}catch(e){opsNotify('日常工作读取失败：'+e.message,true)}finally{opsLoading=false}}
+function opsSwitch(tab){opsTab=tab;for(const [key,id] of [['plan','ops-plan-tab'],['queue','ops-queue-tab'],['history','ops-history-tab']])$(id).setAttribute('aria-pressed',String(tab===key));if(opsData)renderOpsList()}
+function opsPackage(parent,g,i,history=false){const e=opsEl('article',undefined,'ops-package'),head=opsEl('div',undefined,'ops-package-head'),who=opsEl('div');who.append(opsEl('strong',String(i+1).padStart(2,'0')+'  '+g.name),opsEl('small',(g.dealer?'经销商 · '+g.region:'市场开发')+' · '+g.actions.length+' 项待办'));head.append(who,opsEl('span',g.priority>=89?'需要优先处理':'接下来处理','ops-rank'+(g.priority>=89?' urgent':'')));e.append(head);for(const a of g.actions){const stale=history&&(!a.current||opsData.policy.state==='paused'||opsData.latest?.revision!==opsData.policy.revision),r=opsEl('div',undefined,'ops-action'+(stale?' stale':'')),left=opsEl('div');left.append(opsEl('strong',opsPlain(a.label)),opsEl('p',opsPlain(a.reason)));const det=opsEl('details');det.append(opsEl('summary','查看原因和原始记录'),opsEl('p',opsDetail(a.detail)),...(opsDetail(a.detail)!==a.detail?[opsEl('small','原文：'+a.detail,'muted')]:[]),opsEl('p','到期：'+opsTime(a.due)+' · '+(a.source==='task'?'客户待办':'市场开发待办')));left.append(det);r.append(left);if(stale)r.append(opsEl('small',opsData.policy.state==='paused'?'自动安排已暂停':opsData.latest?.revision!==opsData.policy.revision?'配置已更新':'已变化或已处理','muted'));else r.append(opsButton('去处理',()=>opsNavigate(a.page,g.dealer,g.territory,a)));e.append(r)}parent.append(e)}
+function renderOpsList(){const s=opsData,p=$('ops-plan');p.replaceChildren();if(opsTab==='history'){if(!s.history.length)opsEmpty(p,'暂无计划历史。');for(const r of s.history){const e=opsEl('div',undefined,'ops-compact');e.append(opsEl('strong',(r.trigger==='scheduled'?'自动唤醒':'手动安排')+' · '+opsTime(r.created)),opsEl('p','选入 '+r.selected+' / '+r.available+' 个客户或城市 · 容量 '+r.capacity+' · 配置版本 '+r.revision),opsEl('p',r.goal));p.append(e)}return}const ls=opsTab==='queue'?s.queue:s.plan;if(!ls.length){opsEmpty(p,opsTab==='plan'?'还没有待办计划。先添加目标城市和客户，再更新计划。':'目前没有到期的待办。');return}for(const [i,g] of ls.entries())opsPackage(p,g,i,opsTab==='plan');if(opsTab==='queue'&&s.queue_total>ls.length)p.append(opsEl('p','仅显示前 '+ls.length+' 项（按客户或城市），完整数量 '+s.queue_total+'。','ops-note'))}
+function renderOperations(){journeyStory();renderTradeHome();const s=opsData,p=s.policy,m=s.metrics;const live=$('ops-live');live.textContent=p.state==='running'?'自动检查待办已开启':'自动安排已暂停';live.classList.toggle('paused',p.state!=='running');$('ops-goal').textContent=opsPlain(p.goal);$('ops-mission-meta').replaceChildren(opsEl('span','每次最多 '+p.capacity+' 个客户或城市'),opsEl('span','每 '+p.interval_minutes+' 分钟检查一次'),opsEl('span','只安排待办，不自动发邮件'));$('ops-next').textContent=p.state==='running'?opsTime(p.next_run):'已暂停';$('ops-run').disabled=p.state!=='running';const k=$('ops-kpis');k.replaceChildren();for(const [label,value,detail] of [['待处理的客户或城市',m.due_packages,'同一客户或城市只计一次'],['主动联系我们的客户',m.explicit_dealers,'按公司计数，不含邮件打开'],['已开通采购权限的经销商',m.active_spaces,'已开通演示采购权限'],['模拟收货的经销商',m.delivered_demo_dealers,'演示订单，不代表实际销售']]){const a=opsEl('div',undefined,'ops-kpi');a.append(opsEl('small',label),opsEl('strong',value),opsEl('span',detail));k.append(a)}$('ops-run-state').textContent=s.latest?'最近计划 · '+opsTime(s.latest.created):'尚无计划';$('ops-run-note').textContent=s.latest?'本次安排 '+s.plan.length+' / '+s.latest.available+' 个客户或城市 · '+(s.latest.trigger==='scheduled'?'系统自动安排':'手动安排')+' · '+(s.latest.revision===p.revision?'使用当前设置':'设置已修改，等待更新')+'。这是待办计划，不代表工作已经完成。':'根据现有客户消息、市场开发及跟进安排整理待办。';renderOpsList();const inbox=$('ops-priority');inbox.replaceChildren();$('ops-priority-count').textContent=m.priority_packages+' 项（按客户或城市）';const urgent=s.queue.filter(g=>g.priority>=89);if(!urgent.length)opsEmpty(inbox,'暂时没有需要优先处理的事项。');for(const g of urgent.slice(0,5)){const a=g.actions[0],e=opsEl('div',undefined,'ops-compact');e.append(opsEl('strong',g.name),opsEl('p',opsPlain(a.label)),opsButton('去处理',()=>opsNavigate(a.page,g.dealer,g.territory,a)));inbox.append(e)}const z=$('ops-zones');z.replaceChildren();if(!s.zones.length)opsEmpty(z,'尚无区域规划，可进入经营地图创建。');for(const t of s.zones.slice(0,12)){const e=opsEl('div',undefined,'ops-zone'),n=opsEl('div'),meter=opsEl('div',undefined,'ops-zone-meter'),bar=opsEl('span');bar.style.width=Math.min(100,t.active_count/t.goal*100)+'%';meter.append(bar);n.append(opsEl('strong',t.name),opsEl('small',(t.state==='paused'?'已暂停':t.inside?'计划开发范围内':'超出计划开发范围')+' · '+t.candidate_count+' 家潜在客户'));const count=opsEl('div');count.append(opsEl('strong',t.active_count+' / '+t.goal),opsEl('small','合作家数 / 目标'));e.append(n,meter,count);z.append(e)}if(s.zones.length>12)z.append(opsEl('p','显示前12个城市，更多请查看市场地图。','ops-note'));const up=$('ops-upcoming');up.replaceChildren();if(!s.upcoming.length)opsEmpty(up,'没有已安排的跟进。');for(const f of s.upcoming.slice(0,5)){const e=opsEl('div',undefined,'ops-compact');e.append(opsEl('strong',f.name),opsEl('p',opsTime(f.due)+' · 到期检查'),opsButton('查看跟进',()=>opsNavigate('followups',f.dealer)));up.append(e)}const ev=$('ops-events');ev.replaceChildren();if(!s.events.length)opsEmpty(ev,'还没有业务记录。');for(const a of s.events.slice(0,8)){const e=opsEl('div',undefined,'ops-event'),v=opsEl('div');v.append(opsEl('strong',opsPlain(a.label)),opsEl('time',opsTime(a.created)));e.append(opsEl('i'),v);ev.append(e)}if(!opsDirty){$('ops-goal-input').value=p.goal;$('ops-capacity').value=p.capacity;$('ops-interval').value=p.interval_minutes;$('ops-policy-state').value=p.state}}
+for(const [key,id] of [['plan','ops-plan-tab'],['queue','ops-queue-tab'],['history','ops-history-tab']])$(id).onclick=()=>opsSwitch(key);
+$('ops-refresh').onclick=()=>loadOperations();$('ops-run').onclick=async()=>{if(opsPreview){opsNotify('离线交互预览 · 经营计划由样例真实规则运行生成。在线本地演示可重新生成。');return}await act(async()=>{opsData=await post('operations/run',{confirm:true});renderOperations();opsSwitch('plan');msg('经营计划已生成，没有执行外部操作。')})};
+$('ops-config-form').addEventListener('input',()=>{if(!opsDirty)opsEditRevision=opsData?.policy.revision;opsDirty=true});$('ops-config-form').addEventListener('submit',e=>{e.preventDefault();if(!opsData)return;if(opsPreview){opsNotify('离线预览 · 不保存设置。');return}act(async()=>{await post('operations/settings',{goal:$('ops-goal-input').value,capacity:Number($('ops-capacity').value),interval_minutes:Number($('ops-interval').value),state:$('ops-policy-state').value,revision:opsEditRevision??opsData.policy.revision});opsDirty=false;opsEditRevision=null;await loadOperations();msg('配置已保存。暂停不会取消原始客户跟进。')})});
+if(opsPreview){for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>opsNavigate(b.dataset.go);loadOperations()}else{setInterval(()=>{if(typeof studioPage!=='undefined'&&studioPage==='operations'&&!document.hidden&&!busy&&!$('app').classList.contains('hidden')&&!opsDirty)loadOperations()},15000)}
+
+// V2 frontend only. Business stages are a projection of existing records,
+// never a second task system or an assumption that an email was sent.
+let tradeFilter='all',tradeQuery='';
+const tradeStages=[['prospect','待了解'],['invite','合作邀请'],['talk','正在沟通'],['active','可以采购'],['order','订单与代发']];
+function tradeStatus(d){
+  const offers=(data.offers||[]).filter(x=>x.dealer===d.id),offer=offers.find(x=>x.state==='published'&&x.expires>Date.now()/1000),draft=offers.find(x=>x.state==='draft'),
+    messages=journeyThreads.filter(x=>x.dealer===d.id).flatMap(x=>(x.messages||[]).filter(m=>m.author==='buyer')).sort((a,b)=>b.created-a.created),
+    intents=(data.intents||[]).filter(x=>x.dealer===d.id),space=(data.spaces||[]).find(x=>x.dealer===d.id&&x.state==='active'),
+    orders=(data.orders||[]).filter(x=>x.dealer===d.id&&x.state!=='cancelled').sort((a,b)=>b.created-a.created),order=orders[0],verified=(d.evidence||[]).some(e=>e.verified===1||e.verified===true),group=opsData?.queue?.find(g=>g.dealer===d.id);
+  let stage='prospect',status=verified?'已有客户资料，待准备邀请':'还要了解这家店',desc=verified?'主营业务已有审核记录，尚未确认采购意向。':'需要确认主营品类、销售对象和合作负责人。',page='research';
+  if(draft||offer){stage='invite';status=offer?'邀请页已发布':'邀请草稿待确认';desc=offer?'发布页面不代表邮件已经送达。':'需要确认商品与合作条件。';page='cards';}
+  if(messages.length||intents.length){stage='talk';status=messages.length?'客户有主动消息':'客户提交合作申请';desc=messages[0]?.body||'已收到明确的合作申请，待处理。';page=messages.length?'conversations':'followups';}
+  if(space){stage='active';status='已开通模拟采购';desc='已记录采购权限，尚不代表真实交易。';page='orders';}
+  if(order){stage='order';status=({requested:'订单待审核',reserved:'已预留库存',shipped:'模拟发货',delivered:'模拟签收'})[order.state]||'已有订单记录';desc=order.quote?`${journeyProductName(order.quote)} × ${order.quote.quantity} · ${journeyMoney(order.quote.total_cents)}（演示）`:'有订单记录，金额待核对。';page='commerce';}
+  if(!journeyMessagesKnown&&stage!=='active'&&stage!=='order'&&!intents.length)desc+=' 消息尚未读取。';
+  return {d,stage,status,desc,page,group,offer:offer||draft,order};
+}
+function tradeSelect(id,scroll=false){journeyDealerId=id;journeyStory();renderTradeHome();if(scroll&&matchMedia('(max-width:900px)').matches)$('business-journey').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
+function tradeButton(text,fn,cls='btn small'){const b=opsEl('button',text,cls);b.type='button';b.onclick=fn;return b}
+function tradeMoney(n){return Number.isFinite(Number(n))&&n!==null&&n!==''?'$'+Number(n).toFixed(2):'待确认'}
+function renderTradeHome(){
+ if(!data||!$('trade-home'))return;
+ const items=(data.dealers||[]).filter(d=>!d.suppressed).map(tradeStatus),stock=$('trade-stock-grid');stock.replaceChildren();
+ const goods=(data.inventory||[]).filter(x=>Number(x.stock)>0);for(const x of goods.slice(0,6)){const tile=opsEl('article',undefined,'trade-product'),copy=opsEl('div');copy.append(opsEl('strong',journeyProductName(x)),opsEl('small',x.name),opsEl('p',`${x.stock} ${x.unit==='case'||String(x.unit).startsWith('case')?'箱':x.unit||'单位'}可售 · ${tradeMoney(x.cost)} / ${String(x.unit||'').startsWith('case')?'箱':'单位'}`));copy.prepend(opsEl('span','SKU: '+String(x.id).toUpperCase(),'trade-sku'));tile.append(copy);stock.append(tile)}if(!goods.length)stock.append(opsEl('p','暂时没有可售商品。先到商品与库存确认供货能力。','trade-empty'));
+ if(goods.length>6)stock.append(tradeButton(`查看全部 ${goods.length} 种商品`,()=>navigateStudio('stock')));
+ const stageRoot=$('trade-stages');stageRoot.replaceChildren();for(const [id,title] of [['all','全部经销商'],...tradeStages]){const n=id==='all'?items.length:items.filter(x=>x.stage===id).length;const b=tradeButton('',()=>{tradeFilter=id;renderTradeHome();const active=$('trade-stages').querySelector('[aria-pressed=true]');if(active)active.focus({preventScroll:true})},'trade-stage');b.setAttribute('aria-pressed',String(tradeFilter===id));b.append(opsEl('span',title),opsEl('strong',n));stageRoot.append(b)}
+ const filtered=items.filter(x=>(tradeFilter==='all'||x.stage===tradeFilter)&&(!tradeQuery||`${x.d.name} ${x.d.region}`.toLowerCase().includes(tradeQuery.toLowerCase()))).sort((a,b)=>(b.group?.priority||0)-(a.group?.priority||0));
+ const detail=$('business-journey'),blank=$('trade-no-selection');if(filtered.length&&!filtered.some(x=>x.d.id===journeyDealerId)){journeyDealerId=filtered[0].d.id;journeyStory()}
+ detail.classList.toggle('hidden',!filtered.length&&items.length>0);blank.classList.toggle('hidden',!!filtered.length||!items.length);
+ $('trade-list-count').textContent=`${filtered.length} 家`;const list=$('trade-list');list.replaceChildren();if(!filtered.length)list.append(opsEl('p','这个阶段没有符合条件的经销商。','trade-empty'));
+ for(const x of filtered){const b=tradeButton('',()=>showStory(x.d.id),'trade-dealer-row');b.setAttribute('aria-pressed',String(journeyDealerId===x.d.id));b.dataset.dealer=x.d.id;const avatar=opsEl('span',x.d.name.slice(0,1).toUpperCase(),'trade-avatar');const content=opsEl('span',undefined,'trade-dealer-copy');content.append(opsEl('strong',x.d.name),opsEl('small',x.d.region),opsEl('span',x.status,'trade-state '+x.stage));b.append(avatar,content);list.append(b);} paintBrief(items,filtered,goods);
+}
+$('trade-search')?.addEventListener('input',e=>{tradeQuery=e.target.value.trim();renderTradeHome()});
+$('journey-dealer')?.addEventListener('change',()=>{tradeFilter='all';tradeQuery='';$('trade-search').value='';renderTradeHome()});
+
+;
+
+
+// Complement the supplier workspace without changing data-page IDs.
+const esc=Demo.escape,clean=s=>String(s||'').replace(' (demo)',''),one=(q,el=document)=>el.querySelector(q)
+const home=one('[data-page="operations"]'),sidebar=one('.sidebar'),header=one('.workspace-top')
+const displayedName=id=>clean(data?.dealers.find(d=>d.id===id)?.name)
+const openPage=p=>{closeLayer();navigateStudio(p)}
+let closeHook=()=>{}
+const layer=document.createElement('dialog')
+layer.id='review-layer'
+document.body.append(layer)
+function closeLayer(){if(layer.open)layer.close();closeHook();closeHook=()=>{}}
+function panel(title,body,cls='',subtitle=''){
+ closeLayer();layer.className=cls
+ layer.innerHTML='<header class="modal-head"><div><h2>'+esc(title)+'</h2>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'</div><button type="button" class="icon-btn" aria-label="关闭" id="preview-close">'+icon('close',21)+'</button></header><div class="modal-body">'+body+'</div>'
+ $('preview-close').onclick=closeLayer;layer.showModal();one('.modal-body',layer).scrollTop=0
+}
+layer.oncancel=e=>{e.preventDefault();closeLayer()}
+layer.addEventListener('click',e=>{if(e.target===layer){const r=layer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeLayer()}})
+const action=(s,fn,c='text-action')=>{const b=node('button',s,c);b.type='button';b.onclick=fn;return b}
+const dateStr=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Shanghai'}).format(new Date())
+for(const b of sidebar.querySelectorAll('[data-nav]'))one('span',b).innerHTML=icon(b.dataset.nav)
+one('.space-select').remove()
+one('.sidebar-foot').prepend(one('[data-nav=system]'))
+one('.sidebar nav .nav-label:last-child')?.remove()
+one('.runtime').remove()
+$('logout').textContent='退出演示'
+$('logout').onclick=()=>{panel('退出演示','<p>本机的经营项目与演示记录会保留。</p><button id="exit-review" class="primary">确认退出</button>');$('exit-review').onclick=()=>{closeLayer();loginState(false)}}
+const login=one('.login-content')
+login.innerHTML='<h2>接班人 · 商业智能体 AI</h2><p>私密演示，仅使用此浏览器内的样例记录。</p><button id="enter" class="primary">进入经营空间</button>'
+$('enter').onclick=()=>{loginState(true);navigateStudio('operations')}
+const profile=action('',()=>projectMenu(),'space-profile')
+one('.sidebar-foot').append(profile)
+function profileLabel(){
+ const name=Demo.state.project?.company||'示例石材公司'
+ profile.innerHTML='<span class="company-icon">'+icon('building')+'</span><span><strong>'+esc(name)+'</strong><small>企业负责人</small></span>'+icon('more',19)
+}
+profileLabel()
+const topTools=one('.toolbar',header)
+one('div',header).insertAdjacentHTML('afterbegin','<button class="icon-btn collapse" aria-label="收起或展开侧栏">'+icon('panel')+'</button><i class="divider"></i>')
+one('.collapse').onclick=()=>document.body.classList.toggle('folded')
+topTools.innerHTML='<button id="mode-info" class="mode-flag"><i></i>演示模式</button><i class="divider"></i><a class="portal-link" href="/dealer.html" target="_blank" rel="noopener">'+icon('earth',17)+'经销商端</a><button id="alerts" aria-label="待处理消息" class="icon-btn">'+icon('bell',20)+'</button>'
+$('mode-info').onclick=projectMenu
+$('alerts').onclick=notifications
+one('.ops-heading').innerHTML='<div class="heading-title"><h1>我的生意</h1><span>'+dateStr+'</span></div><div class="heading-actions"><button class="ai-state" id="state-show"></button><button class="primary" id="start-project">'+icon('add',17)+'新建经营项目</button></div>'
+$('start-project').onclick=()=>wizard({})
+$('state-show').onclick=()=>workLog()
+const hero=one('.trade-intro')
+hero.className='brief';hero.setAttribute('aria-label','经营简报与区域市场')
+hero.innerHTML='<button class="bay" aria-label="查看坦帕湾区域市场" data-local="territory"><span>'+icon('pin',15)+'坦帕湾 · 市场示意图</span></button><div id="trade-focus"></div>'
+one('.bay').onclick=()=>navigateStudio('territory')
+const stocks=one('.trade-stock'),deals=one('.trade-dealers')
+stocks.classList.add('sheet');deals.classList.add('sheet')
+one('.trade-section-head',stocks).innerHTML='<div><h2 id="trade-stock-title">可售商品</h2><span class="location">'+icon('warehouse',15)+'坦帕海外仓</span></div><button id="all-stock" class="text-action">管理库存</button>'
+$('all-stock').onclick=()=>navigateStudio('stock')
+$('trade-stock-grid').insertAdjacentHTML('beforebegin','<div class="stock-label"><span>商品 / SKU</span><span>可售库存</span><span>经销价 / 箱</span></div>')
+stocks.insertAdjacentHTML('afterend','<section class="sheet activity"><div class="trade-section-head"><h2>经营动态</h2><button class="text-action" id="more-activity">全部记录</button></div><div id="event-list"></div></section>')
+$('more-activity').onclick=()=>workLog(true)
+const search=$('trade-search')
+one('.trade-section-head',deals).innerHTML='<h2 id="trade-dealer-title">经销商合作进展</h2><div class="deal-tools"><label class="company-query">'+icon('search',16)+'</label><button class="text-action" id="all-partners">全部经销商</button></div>'
+search.setAttribute('aria-label','搜索经销商');one('.company-query').append(search)
+$('all-partners').onclick=()=>navigateStudio('partners')
+one('.trade-list-head').hidden=true
+$('trade-list').insertAdjacentHTML('beforebegin','<div class="company-head"><span>经销商</span><span>所在城市</span><span>合作阶段</span><span>最新进展</span><span></span></div>')
+const detailSlot=one('.trade-detail-slot'),story=$('business-journey')
+story.hidden=true
+$('business-journey-title').textContent='合作记录与下一步'
+one('.journey-head p').textContent='查看选品依据、客户原话与采购进度'
+
+const toolbar=node('div',undefined,'toolbar')
+toolbar.innerHTML='<span class="ops-live" id="ops-live"></span><button class="btn" id="ops-refresh">刷新记录</button><button class="btn" id="ops-run">更新跟进计划</button>'
+$('trade-work-details').insertBefore(toolbar,one('.ops-mission'))
+$('ops-refresh').onclick=()=>act(async()=>{await refresh();msg('已读取最新演示记录。')})
+$('ops-run').onclick=()=>act(async()=>{await post('operations/run',{confirm:true});await refresh();opsSwitch('plan');msg('已更新本机计划，没有对外联系。')})
+$('trade-work-details').ontoggle=()=>one('.trade-expand').textContent=$('trade-work-details').open?'收起':'展开'
+function workLog(history=false){
+ closeLayer();if(studioPage!=='operations')navigateStudio('operations')
+ $('trade-work-details').open=true
+ requestAnimationFrame(()=>$('trade-work-details').scrollIntoView({block:'start'}))
+ if(history)showEvents()
+}
+function projectMenu(){
+ const p=Demo.state.project
+ panel('经营空间','<div class="intro-note">'+icon('building',23)+'<div><strong>'+esc(p?.company||'示例石材公司')+'</strong><p>'+(p?'当前经营目标 · '+esc(p.goal):'坦帕海外仓 · 当地经销商开发')+'</p></div></div><p class="explain">演示中的客户、商品、报价与订单均为样例。修改只保存在当前浏览器。不会发送邮件、执行付款、自动联系客户或调用真实仓库。</p><div class="menu-list"><button id="setup">'+icon('edit')+(p?'查看项目与经营授权':'首次使用 · 介绍你的生意')+'</button><button id="sync">'+icon('reload')+'刷新经营记录</button><button id="settings">'+icon('system')+'系统设置与审计</button><button id="clear">重置演示数据</button><button id="leave">退出演示</button></div>')
+ $('setup').onclick=()=>wizard(p||{});if(p)$('setup').after(action('切换经营项目',listProjects))
+ $('sync').onclick=async()=>{closeLayer();await refresh();navigateStudio(studioPage);msg('已读取本机最新记录。')}
+ $('settings').onclick=()=>openPage('system')
+ $('clear').onclick=()=>{panel('重置演示数据','<p>将清除这台设备上保存的项目资料和操作记录，恢复原始演示样例。</p><button class="primary" id="reset-all">确认重置</button>');$('reset-all').onclick=Demo.reset}
+ $('leave').onclick=$('logout').onclick
+}
+function wizard(base){
+ let p={...base},step=0
+ const fields=[
+ [['company','你的企业叫什么？','公司名称'],['products','你们主要做哪些产品？','描述商品、应用场景与供货优势']],
+ [['warehouse','货在哪里？当地有多少库存？','写下仓库城市、配送范围和现有数量'],['sale','哪些商品可以马上供货？','写下商品、规格、经销价和可售数量']],
+ [['market','希望在哪些地方找到什么样的合作伙伴？','国家、城市、客户类型'],['terms','经销商可以怎样与你合作？','例如按箱起订、样品政策、中性代发条件'],['goal','你想实现什么经营目标？','例如让首家本地门店完成试单']]
+ ]
+ function render(){
+  const body=step<3?fields[step].map(([key,label,ph])=>'<label class="form-label">'+label+(key==='company'?'<input name="company" maxlength="55" required placeholder="公司名称" value="'+esc(p.company)+'">':'<textarea required maxlength="'+(key==='goal'?160:800)+'" name="'+key+'" placeholder="'+ph+'">'+esc(p[key])+'</textarea>')+'</label>').join(''):'<div class="summary-list">'+fields.flat().map(([key,label])=>'<div><small>'+label+'</small><p>'+esc(p[key])+'</p></div>').join('')+'</div><label class="check-me"><input type="checkbox" name="allow" '+(p.allow?'checked':'')+'>允许按目标整理客户资料、核对库存和起草合作邀请</label><label class="check-me"><input type="checkbox" name="schedule" '+(p.schedule?'checked':'')+'>允许在授权范围内安排内部跟进提醒</label><p class="explain">发送邀请、改价、开通采购和发货都要你确认。演示仅在本机保存项目和授权，不会后台运行。库存与经销商仍沿用示例数据。</p>'
+  panel(['先介绍一下你的生意','告诉我有哪些货','你想和谁做生意？','确认目标与经营授权'][step],'<div class="steps">'+[0,1,2,3].map(i=>'<i class="'+(i<=step?'done':'')+'"></i>').join('')+'</div><form id="onboard">'+body+'<div class="form-foot">'+(step?'<button type="button" class="btn" id="prev">上一步</button>':'<button class="btn" type="button" id="fill">填入示例</button>')+'<button class="primary">'+(step===3?'启动演示项目':'继续')+'</button></div></form>','wizard', '第 '+(step+1)+' 步，共 4 步 · 用平常介绍业务的方式填写即可')
+  const form=$('onboard')
+  const values=()=>{for(const [k,v] of new FormData(form))p[k]=v.trim();if(step===3){p.allow=form.elements.allow.checked;p.schedule=form.elements.schedule.checked}}
+  if(!step)$('fill').onclick=()=>{p={company:'示例石材公司',products:'泳池压顶石、庭院铺路砖和户外地砖',warehouse:'美国坦帕仓，计划开发半径 100 公里。配送按邮编确认。',sale:Demo.data.inventory.map(x=>journeyProductName(x)+' '+x.stock+' 箱，$'+x.cost+'/箱').join('，'),market:'美国佛州坦帕湾的泳池用品商和庭院零售商',terms:'一箱起订，审核后提供中性代发，样品按需确认。',goal:'在坦帕湾找到愿意按箱试销泳池压顶石的经销商',allow:true,schedule:true};render()}
+  else $('prev').onclick=()=>{values();step--;render()}
+  form.onsubmit=async e=>{
+   e.preventDefault();values()
+   if(step<3){for(const [key] of fields[step])if(!p[key]){form.elements[key].value='';form.elements[key].reportValidity();return}step++;render();return}
+   projectSwitch(p);openPage('operations');await refresh();msg('已保存经营目标。商品和客户仍是坦帕演示记录。')
+  }
+ }
+ render()
+}
+function pendingTrial(){
+ const g=data.dealers.find(d=>d.name.startsWith('Gulf Patio'))
+ return g&&!g.suppressed&&!Demo.approved(g.id)&&!data.offers.some(o=>o.dealer===g.id&&o.state==='published'&&o.proposal.skus.includes('coping'))&&Demo.threads.some(t=>t.dealer===g.id&&t.available&&t.pending.includes('ops-ui-message-1'))&&!Demo.state.decisions[g.id]?g:null
+}
+function notices(){
+ const list=[],g=pendingTrial()
+ if(g)list.push(['确认 Gulf Patio 的按单代发条件',()=>decision(g)])
+ for(const t of Demo.threads.filter(t=>t.available&&t.pending.length&&t.dealer!==g?.id))list.push([clean(t.name)+' · 有客户消息待答复',()=>messages(t.dealer)])
+ for(const o of data.orders.filter(o=>['requested','reserved','shipped'].includes(o.state)))list.push([displayedName(o.dealer)+' · '+states[o.state],()=>openPage(o.fulfillment_mode?'commerce':'orders')])
+ for(const i of data.intents.filter(i=>!i.reviewed&&!(i.payload.action==='activation'&&Demo.approved(i.dealer))))list.push([displayedName(i.dealer)+' · '+(plainIntentNames[i.payload.action]||'合作申请'),()=>showStory(i.dealer)])
+ return list
+}
+function notifications(){
+ const list=notices()
+ panel('需要你决定','<div class="menu-list" id="todo-list"></div><p class="explain">这里只展示需要核对的客户申请、消息和订单。</p>')
+ if(!list.length)$('todo-list').textContent='暂时没有需要决定的事项。'
+ list.forEach(([name,fn])=>$('todo-list').append(action(name,fn)))
+}
+function decision(d){
+ const p=findStock('coping')
+ panel('Gulf Patio 的代发咨询','<blockquote>“Can we sell pool coping without stock?”</blockquote><p>客户希望按单销售泳池压顶石。原邀请只有铺路砖和地砖，采购负责人尚未核验。</p><div class="intro-note">'+icon('warehouse',22)+'<div><strong>坦帕仓 · '+p.stock+' 箱可售</strong><p>石灰岩泳池压顶石 · 4 件/箱 · $'+p.cost.toFixed(2)+'/箱</p></div></div><p>建议把压顶石加入专属邀请，允许对方测算按单供货成本。正式代发前仍需核对配送邮编、身份和合作条件。</p><div class="form-foot"><button class="btn" id="discuss">先回复客户</button><button id="allow" class="primary" '+(p.stock<1?'disabled':'')+'>同意试销并更新邀请</button></div>','', '经营建议 · 本机演示')
+ $('discuss').onclick=()=>messages(d.id)
+ $('allow').onclick=async()=>{
+  Demo.read();const o=Demo.data.offers.find(o=>o.dealer===d.id&&o.state==='published')
+  if(!o){openPage('cards');return}
+  if(!o.proposal.skus.includes('coping'))o.proposal.skus.unshift('coping')
+  o.subject='Pool coping by the case for Gulf Patio';o.proposal.headline='Offer pool coping without stocking it first'
+  o.proposal.rationale='Your patio customers can now explore limestone coping alongside paving and tile. Check the delivered price by ZIP. Direct shipping is subject to account approval.'
+  Demo.find(Demo.threads,o.id).headline=o.proposal.headline
+  Demo.state.decisions[d.id]='trial';Demo.save('已将压顶石加入合作邀请，等待回复',d.id)
+  await refresh();closeLayer();mailEditor(o.id)
+ }
+}
+function messages(id){closeLayer();conversationSelected=Demo.threads.find(t=>t.dealer===id&&t.pending.length)?.id||Demo.threads.find(t=>t.dealer===id)?.id;navigateStudio('conversations')}
+const findStock=id=>data.inventory.find(p=>p.id===id)
+function timeline(){
+ const events=Demo.state.events.map(e=>['check',e.label,e.dealer?displayedName(e.dealer):'本机演示记录',()=>e.dealer?showStory(e.dealer):openPage('overview')])
+ const gulf=data.dealers[1],tampa=data.dealers[0],count=Demo.map.zones.filter(z=>z.inside&&z.state==='running').length
+ return events.concat([
+ ['conversations','Gulf Patio 发来合作咨询','希望零库存销售泳池压顶石',()=>messages(gulf.id)],
+ ['commerce','Tampa Outdoor Supply 已签收','泳池压顶石 · 1 箱 · 模拟订单',()=>showStory(tampa.id)],
+ ['territory','已梳理坦帕仓周边市场',count+' 座城市在计划开发范围内',()=>openPage('territory')],
+ ['cards','已准备两份专属合作邀请','邀请页已生成，邮件未发送',()=>openPage('cards')]])
+}
+function feedItem([type,title,info,fn]){
+ const b=action('',fn,'event')
+ b.innerHTML='<span class="event-icon '+type+'">'+icon(type,18)+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(info)+'</small></span>'
+ return b
+}
+function showEvents(){
+ panel('经营动态','<div id="history-list"></div><button class="btn" id="plan-link">查看 AI 工作安排</button>','', '按最新记录排序 · 仅展示本机演示进展')
+ $('history-list').append(...timeline().map(feedItem));$('plan-link').onclick=()=>workLog()
+}
+function paintBrief(items,filtered,goods){
+ const count=notices().length,g=pendingTrial(),coping=findStock('coping')
+ $('alerts').classList.toggle('unseen',!!count)
+ const live=Demo.ops.policy.state==='running';narrative()
+ $('state-show').innerHTML='<i class="'+(live?'':'off')+'"></i>'+(live?'AI 经营中':'已暂停安排')+'<span>· 演示</span>'
+ const focus=$('trade-focus')
+ const info=g?'Gulf Patio 询问能否不囤货就销售泳池压顶石。坦帕仓还有 '+coping.stock+' 箱可售，是否支持按单代发？':count?notices()[0][0]+'。请核对需求与供货条件。':'目前有 '+items.length+' 家经销商在跟进，'+data.metrics.active_spaces+' 家已开通采购。下一步可以复核合作记录和补货需求。'
+ focus.innerHTML='<div class="brief-label">'+icon('sparkle',19)+' AI 经营简报</div><h2>'+(count?'有 <em>'+count+'</em> 件事需要你决定':'合作进展已更新')+'</h2><p>'+esc(info)+'</p><div class="brief-foot"><button class="primary" id="decide">'+(count?'查看并决定':'查看合作进展')+'</button><button class="ghost" id="next-work">查看经营计划</button></div>'
+ $('decide').onclick=()=>count?(count===1?notices()[0][1]():notifications()):deals.scrollIntoView()
+ $('next-work').onclick=()=>workLog()
+ $('event-list').replaceChildren(...timeline().slice(0,3).map(feedItem))
+ const max=Math.max(...goods.map(p=>p.stock))
+ const grid=$('trade-stock-grid')
+ for(const [n,b] of Array.from(grid.querySelectorAll('.trade-product')).entries()){
+  const x=goods[n],name=journeyProductName(x)
+  b.innerHTML='<span><strong>'+esc(name)+'</strong><small>'+esc(x.id.toUpperCase())+'</small></span><span class="avail"><strong>'+x.stock+' <small>箱</small></strong><span class="scale"><i style="width:'+x.stock/max*100+'%"></i></span></span><strong>$'+x.cost.toFixed(2)+'</strong>'
+  b.tabIndex=0;b.setAttribute('role','button');b.onclick=()=>stockPanel(x);b.onkeydown=e=>{if(e.key==='Enter')b.click()}
+ }
+ for(const [n,b] of Array.from($('trade-list').querySelectorAll('.trade-dealer-row')).entries()){
+  const x=filtered[n],name=clean(x.d.name),line=x.desc.startsWith('Demo inquiry')?'咨询泳池压顶石按单代发':x.desc
+  b.innerHTML='<strong><i class="avatar shade'+(data.dealers.indexOf(x.d)%4)+'">'+esc(name[0])+'</i>'+esc(name)+'</strong><span>'+esc(x.d.region)+'</span><span class="trade-state '+x.stage+'">'+esc(({prospect:'待了解',talk:'正在沟通',invite:'合作邀请',active:'可以采购',order:x.status})[x.stage])+'</span><small>'+esc(line)+'</small><span class="detail-text">查看详情</span>'
+ }
+ if(!story.hidden)extendStory()
+ if(Demo.state.project){
+  let p=$('goal-strip')
+  if(!p){p=action('',projectMenu,'goal-strip');p.id='goal-strip';hero.before(p)}
+  p.textContent='经营目标 · '+Demo.state.project.goal+'　/　坦帕样例数据'
+ }
+}
+function stockPanel(p){
+ panel(journeyProductName(p),'<p class="explain">'+esc(p.name)+' · '+esc(p.id.toUpperCase())+'</p><div class="summary-list"><div>包装　'+(p.id==='coping'?'4 件 / 箱':'按箱供货，件数待核验')+'</div><div>可售　'+p.stock+' 箱</div><div>经销价　$'+p.cost.toFixed(2)+' / 箱</div><div>配送　基础运费 $'+Demo.state.db['/api/admin/commerce'].warehouse.shipping.base_per_order+'，每箱加 $'+p.shipping_per_unit+'</div></div><p>尚未提供尺寸、表面处理和实拍图，报价前请核对。</p><button id="manage-one" class="primary">管理库存</button>','', '坦帕海外仓 · 演示商品')
+ $('manage-one').onclick=()=>openPage('stock')
+}
+function showStory(id){
+ closeLayer()
+ if(!data.dealers.find(d=>d.id===id&&!d.suppressed)){pickDealer(id);msg('该客户已退订，邀请已停止。');return}journeyThreads=Demo.threads;journeyMessagesKnown=true;opsData=Demo.ops
+ tradeFilter='all';tradeQuery='';search.value=''
+ tradeSelect(id)
+ panel(displayedName(id),'<div id="story-place"></div>','story-layer','数字经营空间 · 合作档案')
+ story.hidden=false;story.classList.remove('hidden');$('story-place').append(story)
+ closeHook=()=>{story.hidden=true;detailSlot.append(story)}
+ extendStory()
+}
+function extendStory(){
+ const id=journeyDealerId,d=data.dealers.find(d=>d.id===id)
+ if(!d)return
+ const s=Demo.approved(id),inbox=data.intents.filter(i=>i.dealer===id),log=node('section',undefined,'record-log')
+ $('extra-log')?.remove()
+ log.id='extra-log'
+ log.innerHTML='<h3>采购联系人与合作记录</h3><p>'+esc([d.contact||'采购负责人待补充',d.email,d.verified?'身份及条款已核验（演示）':'采购身份待核验'].filter(Boolean).join(' · '))+'</p>'
+ for(const r of inbox)log.append(node('p',(plainIntentNames[r.payload.action]||r.payload.action)+' · '+r.quote.name+' × '+r.quote.quantity+' · '+(r.quote.total_cents===null?'运费待确认':journeyMoney(r.quote.total_cents))+' · '+(r.reviewed||((s&&r.payload.action==='activation')?'已开通':'待复核'))))
+ for(const o of data.orders.filter(o=>o.dealer===id))log.append(node('p',states[o.state]+' · '+o.quote.name+' × '+o.quote.quantity+' · '+journeyMoney(o.quote.total_cents)))
+ const t=Demo.threads.filter(t=>t.dealer===id&&t.messages.length)
+ const follow=data.followups.filter(f=>f.dealer===id&&f.state==='scheduled')
+ for(const f of follow)log.append(node('p','跟进安排 · '+localDate(f.due)+' · '+(f.kind==='manual_review'?f.detail:followKind[f.kind]||'客户复核')))
+ for(const f of data.tasks.filter(t=>t.dealer===id&&t.note))log.append(node('p','处理结果 · '+f.note))
+ if(t.length){
+  const thread=node('details'),list=t.flatMap(t=>t.messages)
+  thread.append(node('summary','全部客户消息与答复（'+list.length+'）'))
+  for(const m of list)thread.append(node('p',({buyer:'客户',supplier:'供货方',assistant:'演示助手'})[m.author]+' · '+m.body))
+  log.append(thread)
+ }
+ const row=node('div',undefined,'toolbar')
+ if(s)row.append(action('进入采购空间',()=>portal(s.token,true),'primary small'))
+ else row.append(action('核验并开通采购',()=>confirmSpace(d),'primary small'))
+ if(t.length)row.append(action('回复客户',()=>messages(id),'btn small'))
+ if(inbox.length)row.append(action('处理客户申请',()=>{closeLayer();pickDealer(id,'followups');$('task-filter').value='selected';renderTasks()},'btn small'))
+ if(pendingTrial()?.id===id)row.append(action('查看试销建议',()=>decision(d),'btn small'))
+ log.append(row);$('journey-content').append(log)
+ layer.querySelector('h2').textContent=displayedName(id)
+}
+story.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#extra-log')&&layer.open)closeLayer()},true)
+function confirmSpace(d){
+ panel('开通数字经营空间','<p>'+esc(clean(d.name))+' 将可以获取经销价格、销售资料，申请采购和中性代发。</p><label class="check-me"><input type="checkbox" id="v-identity">模拟核验企业身份与采购授权</label><label class="check-me"><input type="checkbox" id="v-terms">模拟确认经销价、配送及客户保护条款</label><div class="form-foot"><button class="btn" id="back-story">返回档案</button><button class="primary" disabled id="activate">确认开通</button></div>','', '仅本机演示，不授予任何真实权限')
+ for(const e of layer.querySelectorAll('input'))e.onchange=()=>{$('activate').disabled=!$('v-identity').checked||!$('v-terms').checked}
+ $('back-story').onclick=()=>showStory(d.id)
+ $('activate').onclick=async()=>{const s=await post('dealers/'+d.id+'/activate',{identity_verified:true,terms_approved:true});await refresh();portal(s.token,true)}
+}
+function portal(token,space=false,sku=''){
+ const url='/dealer.html?'+(space?'space':'offer')+'='+encodeURIComponent(token)+'&sku='+encodeURIComponent(sku)
+ panel(space?'数字经营空间':'经销商合作卡片','<iframe title="Dealer Direct" src="'+url+'"></iframe>','portal-modal','Dealer Direct · 英文演示')
+ one('.modal-head',layer).insertBefore(Object.assign(document.createElement('a'),{className:'btn small',href:url,target:'_blank',rel:'noopener',textContent:'独立打开'}),$('preview-close'))
+ closeHook=()=>{one('iframe',layer)?.remove();refresh().then(()=>{if(studioPage==='conversations')loadConversations();if(studioPage==='commerce')loadCommerce()})}
+}
+function mailPreview(id){
+ const o=data.offers.find(x=>x.id===id)
+ if(!o)return
+ panel('英文合作邀请','<iframe title="邮件预览" sandbox="allow-scripts"></iframe>','portal-modal mail-modal',displayedName(o.dealer)+' · 尚未发出')
+ const frame=one('iframe',layer)
+ frame.srcdoc=Demo.mail(o).replace('</body>',"<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();parent.postMessage({type:a.dataset.optout?'optout':'card',sku:a.dataset.previewSku},'*')})<\/script></body>")
+ const onmessage=e=>{if(e.source!==frame.contentWindow)return;if(e.data?.type==='card')portal(o.token,false,e.data.sku);if(e.data?.type==='optout')panel('停止邀请','<p>这是供应商的邮件预览。经销商可以在合作卡片底部确认退订。</p>')}
+ addEventListener('message',onmessage);closeHook=()=>removeEventListener('message',onmessage)
+}
+function mailEditor(id){
+ const o=data.offers.find(x=>x.id===id),d=data.dealers.find(x=>x.id===o.dealer)
+ panel('编辑英文合作邀请','<form id="edit-mail"><p class="explain">收件方　'+esc(clean(d.name))+' · '+esc(d.email||'邮箱待核验')+'</p><label class="form-label">邮件主题<input name="subject" value="'+esc(o.subject)+'" required maxlength="180"></label><label class="form-label">合作标题<input name="headline" value="'+esc(o.proposal.headline)+'" required maxlength="180"></label><label class="form-label">结合客户品类介绍新机会<textarea name="copy" maxlength="1500" required>'+esc(o.proposal.rationale)+'</textarea></label><strong>邀请中的商品</strong>'+data.inventory.map(x=>'<label class="check-me"><input type="checkbox" name="sku" value="'+esc(x.id)+'" '+(o.proposal.skus.includes(x.id)?'checked':'')+'>'+esc(x.name)+' · '+x.stock+' 箱</label>').join('')+'<p class="explain" id="mail-warning">修改只影响本机演示邮件和合作卡片。</p><div class="form-foot"><button type="button" class="btn" id="to-story">合作档案</button><button class="primary">保存并预览</button></div></form>','wizard','Agentive Mail · '+clean(d.name))
+ $('to-story').onclick=()=>showStory(d.id)
+ $('edit-mail').onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(e.currentTarget);const skus=f.getAll('sku')
+  if(!skus.length||!f.get('subject').trim()||!f.get('headline').trim()||!f.get('copy').trim()){$('mail-warning').textContent='请完善邮件并至少选择一种商品。';return}
+  Demo.read();const x=Demo.find(Demo.data.offers,id);x.subject=f.get('subject').trim();Object.assign(x.proposal,{headline:f.get('headline'),rationale:f.get('copy'),skus})
+  const t=Demo.find(Demo.threads,id);if(t)t.headline=x.proposal.headline
+  Demo.save('更新了专属邀请草稿',d.id);await refresh();mailPreview(id)
+ }
+}
+function paintLibrary(){
+ const lib=$('card-library');if(!data||!lib)return
+ lib.className='mail-library'
+ const first=one('.library-card',lib)
+ if(first) for(const [i,card] of Array.from(lib.children).entries()){
+  const o=data.offers[i],d=data.dealers.find(q=>q.id===o.dealer),enabled=o.state==='published'&&o.expires>Demo.now()
+  const actions=node('div',undefined,'toolbar')
+  card.className='mail-entry'
+  card.innerHTML='<div class="recipient"><i class="avatar shade'+(i%4)+'">'+esc(d.name[0])+'</i><div><strong>'+esc(clean(d.name))+'</strong><small>'+esc(d.email||'采购邮箱待核验')+'</small></div><span class="trade-state '+(enabled?'active':'')+'">'+(enabled?o.mail_state==='exported'?'已导出 · 未发送':'邀请页已发布 · 未发送':o.state==='published'?'已过期':states[o.state])+'</span></div><div class="mail-copy"><small>新品合作邀请　/　'+esc(o.proposal.skus.join(' · ').toUpperCase())+'</small><h3>'+esc(o.subject)+'</h3><p>'+esc(o.proposal.rationale)+'</p></div>'
+  if(enabled)actions.append(action('邮件预览',()=>mailPreview(o.id),'primary small'),action('体验合作卡片',()=>portal(o.token),'btn small'),action('导出草稿',async()=>{
+   const r=await fetch('/api/admin/offers/'+o.id+'/export',{method:'POST',body:'{}'})
+   if(!r.ok){msg((await r.json()).error,true);return}
+   const file=document.createElement('a');file.href=URL.createObjectURL(await r.blob());file.download='invitation-'+o.id+'.eml';file.click()
+   setTimeout(()=>URL.revokeObjectURL(file.href),2000);await refresh();msg('已导出邮件草稿，没有发送。')
+  },'btn small'))
+  if(o.state!=='revoked')actions.append(action('编辑邀请',()=>mailEditor(o.id),'btn small'))
+  actions.append(action(o.state==='draft'?'审核与发布':'查看合作档案',()=>o.state==='draft'?pickDealer(d.id):showStory(d.id),'text-action'))
+  card.append(actions)
+ }
+ const detail=$('dealer-detail')
+ if(selected&&detail&&detail.children[1]&&!$('story-link')){
+  const b=action('查看完整合作记录',()=>showStory(selected),'btn small');b.id='story-link';detail.children[1].after(b)
+ }
+ for(const [n,x] of Array.from($('orders').children).entries())if(data.orders[n])x.prepend(node('strong',displayedName(data.orders[n].dealer),'order-name'))
+ paintTaskNames()
+ const link=data.offers.find(o=>o.state==='published'&&o.expires>Demo.now())
+ one('.portal-link').href=link?'/dealer.html?offer='+link.token:'/dealer.html'
+ if(studioPage!=='operations')$('alerts').classList.toggle('unseen',!!notices().length)
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');if(!a)return
+ const h=a.getAttribute('href')
+ if(h.startsWith('blob:')||h.startsWith('/dealer.html')||h.startsWith('#'))return
+ e.preventDefault()
+ if(h.startsWith('/api/admin/offers/')&&h.endsWith('/preview'))mailPreview(h.split('/')[4])
+ else if(/^\/[sc]\//.test(h))portal(h.slice(3),h.startsWith('/s/'))
+ else msg('演示资料不会打开外部网站。')
+},true)
+addEventListener('popstate',()=>{closeLayer();navigateStudio(pageLabels[location.hash.slice(1)]?location.hash.slice(1):'operations')})
+addEventListener('storage',e=>{if(e.key==='jbr.local.v3'&&!layer.open&&!busy){Demo.read();refresh().then(()=>{if(studioPage==='conversations')loadConversations();if(studioPage==='commerce')loadCommerce()})}})
+$('notice').onclick=hideMsg
+one('[data-page="system"]').insertAdjacentHTML('afterbegin','<button id="own-settings" class="btn">企业资料与经营授权</button>')
+$('own-settings').onclick=projectMenu
+one('[data-page="territory"] .territory-header p').textContent='开发半径用于选定城市。实际配送须按邮编核算，开通采购不代表已成交。'
+one('.territory-map-foot span').textContent='示意图按直线距离绘制。演示运费支持邮编前缀 335、336、337、346。'
+one('.nav-label').textContent='日常工作'
+one('.ops-home-banner').addEventListener('click',()=>workLog())
+one('.ops-home-banner strong').textContent='AI 工作安排'
+one('.ops-home-banner b').textContent='查看计划'
+const scheduleNote=node('div',undefined,'plan-explainer')
+toolbar.after(scheduleNote)
+function narrative(){
+ const p=Demo.state.project
+ const coverage=Demo.map.zones.filter(z=>z.inside&&z.state==='running')
+ const unsupported=data.dealers.filter(d=>!d.suppressed&&(!d.email||!d.contact))
+ const pending=notices()
+ const opts=[['目前进展','已核对 '+data.inventory.length+' 种库存商品，整理出 '+coverage.length+' 个计划开发城市。'+(data.offers.filter(o=>o.state==='published').length)+' 个合作邀请页在演示中开放，未对外发信。'],['下一步',pending.length?'优先处理「'+pending[0][0]+'」。核对客户要求后，再确认供货与配送方案。':'复核企业经营品类，向有合作意愿的经销商准备下一批选品。'],['需要核验',unsupported.length?unsupported.length+' 家客户尚缺采购联系人或邮箱，不能直接发信。':'发信前仍需确认真实身份和沟通权限。'],['经营授权',(p&&!p.allow?'未授权自动整理资料与起草邀请。':'可以整理客户资料并准备草稿。')+(Demo.ops.policy.state==='paused'?'已暂停跟进安排。':'可安排内部跟进。')+'发信、改价、开通采购及发货需另行确认。演示不会在后台执行。']]
+ scheduleNote.innerHTML=opts.map(([k,v])=>'<div><strong>'+k+'</strong><span>'+esc(v)+'</span></div>').join('')
+ scheduleNote.append(action('查看经营授权',projectMenu),action('查看所需决策',notifications))
+}
+$('task-filter').addEventListener('change',()=>paintTaskNames())
+function paintTaskNames(){
+ const list=[...data.intents,...data.tasks].filter(i=>$('task-filter').value!=='selected'||!selected||i.dealer===selected)
+ for(const [i,x] of Array.from($('tasks').children).entries()){
+ const r=list[i];if(r&&!one('.text-action',x)&&x.classList.contains('entry'))x.prepend(action(displayedName(r.dealer)+' · 合作记录',()=>showStory(r.dealer)))}
+}
+
+
+
+// Keep selection, list and map synchronized. Counts above the map cover the full warehouse.
+function visibleZones(){
+ const f=$('territory-filter').value
+ return territoryZones().filter(z=>f==='inside'?territoryIn(z):f==='outside'?!territoryIn(z):f==='active'?!!z.active_count:true)
+}
+$('territory-filter').onchange=()=>{territoryZoom=1;renderTerritory()}
+const geoFilter=$('territory-filter').parentElement
+one('.territory-buttons').prepend(geoFilter)
+one('.territory-panel-title').append(action('重置区域筛选',()=>{$('territory-filter').value='all';renderTerritory()}))
+one('.network-art').replaceChildren()
+one('.territory-home-icon').innerHTML=icon('territory',24)
+$('research-provider').onclick=()=>{
+ panel('手动核对客户资料','<p>演示未接入官网检索。你可以从客户网站复制经营品类原文，连同来源网址一起审核。系统仅在已核验的资料中匹配试点石材品类。</p><button id="manual-import" class="primary">添加公开资料</button>')
+ $('manual-import').onclick=()=>{closeLayer();one('.research-import').open=true;$('research-url').focus()}
+}
+function projectSwitch(p){
+ Demo.read()
+ const saved=Demo.state.projects||[]
+ if(!p.id)p.id=Demo.uid()
+ Demo.state.projects=[p,...saved.filter(x=>x.id!==p.id)]
+ Demo.state.project=p
+ Object.assign(Demo.ops.policy,{goal:p.goal,state:p.schedule?'running':'paused'})
+ Demo.plan();Demo.save('已在本机保存经营项目与授权');profileLabel()
+}
+function listProjects(){
+ panel('切换经营项目','<div id="projects-menu" class="menu-list"></div><p class="explain">经营目标与授权分别保存。所有演示项目共用坦帕样例仓库和经销商记录。</p><button class="primary" id="add-another">新建经营项目</button>')
+ for(const p of Demo.state.projects||[])$('projects-menu').append(action(p.company+' · '+p.goal,async()=>{projectSwitch(p);openPage('operations');await refresh()}))
+ $('add-another').onclick=()=>wizard({})
+}
+
+
+;

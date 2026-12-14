@@ -1,0 +1,1712 @@
+{
+  "/api/session": {
+    "authenticated": true
+  },
+  "/api/admin/dashboard": {
+    "dealers": [
+      {
+        "id": "eed4efa6ad26e772790cc8e6",
+        "name": "Tampa Outdoor Supply (demo)",
+        "region": "Tampa Bay, Florida",
+        "website": "https://tampa-outdoor.example.invalid",
+        "contact": "Category buyer (fictional)",
+        "email": "buyer@example.invalid",
+        "profile": "Fictional pool and outdoor living retailer. Explore case-based stone fulfillment.",
+        "stage": "first_order",
+        "created": 1797159033,
+        "suppressed": false,
+        "evidence": [
+          {
+            "id": "a40c8e3ce1cf6cf4a492beb0",
+            "dealer": "eed4efa6ad26e772790cc8e6",
+            "url": "https://tampa-outdoor.example.invalid/catalog",
+            "excerpt": "DEMO FIXTURE: sells pool equipment and patio products; complementary stone products are a hypothesis. No real buyer research.",
+            "verified": 1,
+            "created": 1797159033
+          }
+        ]
+      },
+      {
+        "id": "6d0de1c57ab5db12a9c59092",
+        "name": "Gulf Patio (demo)",
+        "region": "St. Petersburg",
+        "website": "https://gulf-patio.example.invalid",
+        "contact": "",
+        "email": "",
+        "profile": "Fictional candidate. No verified buying intent.",
+        "stage": "invited",
+        "created": 1797159033,
+        "suppressed": false,
+        "evidence": [
+          {
+            "id": "3f1df4aa65958df25fa33cd7",
+            "dealer": "6d0de1c57ab5db12a9c59092",
+            "url": "https://gulf-patio.example.invalid/catalog",
+            "excerpt": "Fictional sample: patio furniture and outdoor living retail.",
+            "verified": 1,
+            "created": 1797159033
+          }
+        ]
+      },
+      {
+        "id": "909b58e7b0f984448304a015",
+        "name": "Clearwater Garden (demo)",
+        "region": "Clearwater",
+        "website": "https://clearwater-garden.example.invalid",
+        "contact": "",
+        "email": "",
+        "profile": "Fictional candidate. No verified buying intent.",
+        "stage": "discovered",
+        "created": 1797159033,
+        "suppressed": false,
+        "evidence": []
+      },
+      {
+        "id": "18adf183a6ca72e3941e9915",
+        "name": "Lakeland Outdoor (demo)",
+        "region": "Lakeland",
+        "website": "https://lakeland-outdoor.example.invalid",
+        "contact": "",
+        "email": "",
+        "profile": "Fictional candidate. No verified buying intent.",
+        "stage": "discovered",
+        "created": 1797159033,
+        "suppressed": false,
+        "evidence": []
+      }
+    ],
+    "offers": [
+      {
+        "id": "8f85719752d13cccdcf5b46d",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "token": "982NDy3JPFRGCZXz3SFfN4PTyhejNmIZscf6tq3sQus",
+        "state": "published",
+        "proposal": {
+          "evidence_ids": [
+            "a40c8e3ce1cf6cf4a492beb0"
+          ],
+          "generator": "rules",
+          "headline": "Expand your product range, not your inventory.",
+          "rationale": "Explore complementary natural stone products with a proposed local, per-case fulfillment model. Product fit and commercial terms require confirmation.",
+          "skus": [
+            "coping",
+            "pavers",
+            "tiles"
+          ]
+        },
+        "created": 1797159033,
+        "expires": 1799751033,
+        "mail_state": "ready"
+      },
+      {
+        "id": "4adc0fddd4adbdd5433743a8",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "token": "QyzI1aKp0GLo4LMt477xN8GgDERl8Q6P15Tt1HiMvtM",
+        "state": "published",
+        "proposal": {
+          "evidence_ids": [
+            "3f1df4aa65958df25fa33cd7"
+          ],
+          "generator": "rules",
+          "headline": "Expand your product range, not your inventory.",
+          "rationale": "Explore complementary natural stone products with a proposed local, per-case fulfillment model. Product fit and commercial terms require confirmation.",
+          "skus": [
+            "pavers",
+            "tiles"
+          ]
+        },
+        "created": 1797159033,
+        "expires": 1799751033,
+        "mail_state": "ready"
+      }
+    ],
+    "intents": [
+      {
+        "id": "territory-fixture-act",
+        "offer": "8f85719752d13cccdcf5b46d",
+        "payload": {
+          "action": "activation",
+          "quantity": 1,
+          "question": "",
+          "retail_price": 120,
+          "sku": "coping",
+          "zip": "33602"
+        },
+        "quote": {
+          "currency": "USD",
+          "estimated": true,
+          "freight_cents": 2300,
+          "goods_cents": 6500,
+          "margin_cents": 3200,
+          "name": "Limestone pool coping",
+          "quantity": 1,
+          "retail_price": 120.0,
+          "revenue_cents": 12000,
+          "sku": "coping",
+          "total_cents": 8800,
+          "zip": "33602"
+        },
+        "created": 1797159033,
+        "processed": 1,
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "automatic": "Your request to explore dealer activation is recorded. Identity and channel terms require supplier review.",
+        "reviewed": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "1add30b748b6d4f716c0367f",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "source": "intent:territory-fixture-act",
+        "kind": "activation",
+        "state": "pending",
+        "detail": "Verify dealer identity and approve channel terms before opening a space. Limestone pool coping / 1 case(s), ZIP 33602. Estimated wholesale + freight: $88.00.",
+        "due": 1797159033,
+        "created": 1797159033
+      },
+      {
+        "id": "3dbdf74410dc2de22412a4f9",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "source": "order:territory-fixture-order",
+        "kind": "order_review",
+        "state": "pending",
+        "detail": "Review simulated order territory-fixture-order before reserving stock.",
+        "due": 1797159033,
+        "created": 1797159033
+      },
+      {
+        "id": "037d1f62419a2c33aa80f44f",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "source": "delivered:territory-fixture-order",
+        "kind": "aftercare",
+        "state": "pending",
+        "detail": "Check simulated delivery outcome and identify useful replenishment support.",
+        "due": 1797159033,
+        "created": 1797159033
+      },
+      {
+        "id": "00c1d9e01e0f73d5b85d1834",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "source": "conversation:ops-ui-message-1",
+        "kind": "conversation_review",
+        "state": "pending",
+        "detail": "Review card conversation message; verify identity, relevance and actual cooperation intent.",
+        "due": 1797159033,
+        "created": 1797159033
+      }
+    ],
+    "followups": [
+      {
+        "id": "3e30a033df2259ee6dc04a64",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "source": "unanswered:territory-fixture-act",
+        "kind": "unanswered_request",
+        "state": "scheduled",
+        "detail": "Review unresolved activation request; prepare a verified answer. No automatic outbound contact.",
+        "due": 1797245433,
+        "created": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "c22ba0873ddbbe22886228df",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "source": "conversation-unanswered:ops-ui-message-1",
+        "kind": "conversation_review",
+        "state": "scheduled",
+        "detail": "Review unanswered conversation message; do not send automatic email.",
+        "due": 1797245433,
+        "created": 1797159033,
+        "updated": 1797159033
+      }
+    ],
+    "spaces": [
+      {
+        "id": "370005cef00edc965dff8ac0",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "token": "PqrR7omA33F6zavSg7-ZWi3ZY6VN1rYjeG_pqSLBxiQ",
+        "state": "active",
+        "created": 1797159033
+      }
+    ],
+    "orders": [
+      {
+        "id": "territory-fixture-order",
+        "space": "370005cef00edc965dff8ac0",
+        "quote": {
+          "currency": "USD",
+          "estimated": true,
+          "freight_cents": 2300,
+          "goods_cents": 6500,
+          "margin_cents": 3200,
+          "name": "Limestone pool coping",
+          "quantity": 1,
+          "retail_price": 120.0,
+          "revenue_cents": 12000,
+          "sku": "coping",
+          "total_cents": 8800,
+          "zip": "33602"
+        },
+        "state": "delivered",
+        "created": 1797159033,
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "fulfillment_mode": null
+      }
+    ],
+    "inventory": [
+      {
+        "category": "Pool edge",
+        "cost": 65,
+        "default_sale": 120,
+        "description": "A complementary product line for pool contractors and outdoor living retailers.",
+        "id": "coping",
+        "name": "Limestone pool coping",
+        "shipping_per_unit": 8,
+        "stock": 47,
+        "unit": "case / 4 pieces"
+      },
+      {
+        "category": "Outdoor paving",
+        "cost": 85,
+        "default_sale": 145,
+        "description": "Extend a landscape or patio catalog with natural stone finishes.",
+        "id": "pavers",
+        "name": "Natural stone pavers",
+        "shipping_per_unit": 12,
+        "stock": 36,
+        "unit": "case"
+      },
+      {
+        "category": "Patio surfaces",
+        "cost": 45,
+        "default_sale": 120,
+        "description": "A smaller pack format for outdoor surface projects and repairs.",
+        "id": "tiles",
+        "name": "Outdoor stone tiles",
+        "shipping_per_unit": 6,
+        "stock": 72,
+        "unit": "case"
+      }
+    ],
+    "audit": [
+      {
+        "id": 23,
+        "kind": "category.assessed",
+        "subject": "301035a4b08670e09f0c8cb1",
+        "detail": "Reviewed evidence only; intent unknown",
+        "created": 1797159033
+      },
+      {
+        "id": 22,
+        "kind": "category.assessed",
+        "subject": "45acdd7e499196e8f59a1df5",
+        "detail": "Reviewed evidence only; intent unknown",
+        "created": 1797159033
+      },
+      {
+        "id": 21,
+        "kind": "conversation.received",
+        "subject": "ops-ui-message-1",
+        "detail": "card",
+        "created": 1797159033
+      },
+      {
+        "id": 20,
+        "kind": "offer.published",
+        "subject": "4adc0fddd4adbdd5433743a8",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 19,
+        "kind": "offer.drafted",
+        "subject": "4adc0fddd4adbdd5433743a8",
+        "detail": "rules",
+        "created": 1797159033
+      },
+      {
+        "id": 18,
+        "kind": "evidence.imported",
+        "subject": "6d0de1c57ab5db12a9c59092",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 17,
+        "kind": "territory.dealer_assigned",
+        "subject": "9aaf3e156f2587136823bf11",
+        "detail": "18adf183a6ca72e3941e9915",
+        "created": 1797159033
+      },
+      {
+        "id": 16,
+        "kind": "dealer.created",
+        "subject": "18adf183a6ca72e3941e9915",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 15,
+        "kind": "territory.dealer_assigned",
+        "subject": "50ab62ff36f63e5c1c21f5eb",
+        "detail": "909b58e7b0f984448304a015",
+        "created": 1797159033
+      },
+      {
+        "id": 14,
+        "kind": "dealer.created",
+        "subject": "909b58e7b0f984448304a015",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 13,
+        "kind": "territory.dealer_assigned",
+        "subject": "5d69029b6e480f5936aeab03",
+        "detail": "6d0de1c57ab5db12a9c59092",
+        "created": 1797159033
+      },
+      {
+        "id": 12,
+        "kind": "dealer.created",
+        "subject": "6d0de1c57ab5db12a9c59092",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 11,
+        "kind": "order.delivered",
+        "subject": "territory-fixture-order",
+        "detail": "SIMULATION",
+        "created": 1797159033
+      },
+      {
+        "id": 10,
+        "kind": "order.shipped",
+        "subject": "territory-fixture-order",
+        "detail": "SIMULATION",
+        "created": 1797159033
+      },
+      {
+        "id": 9,
+        "kind": "order.reserved",
+        "subject": "territory-fixture-order",
+        "detail": "SIMULATION",
+        "created": 1797159033
+      },
+      {
+        "id": 8,
+        "kind": "order.requested",
+        "subject": "territory-fixture-order",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 7,
+        "kind": "space.activated",
+        "subject": "370005cef00edc965dff8ac0",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 6,
+        "kind": "agent.planned",
+        "subject": "territory-fixture-act",
+        "detail": "activation",
+        "created": 1797159033
+      },
+      {
+        "id": 5,
+        "kind": "intent.explicit",
+        "subject": "8f85719752d13cccdcf5b46d",
+        "detail": "activation",
+        "created": 1797159033
+      },
+      {
+        "id": 4,
+        "kind": "offer.published",
+        "subject": "8f85719752d13cccdcf5b46d",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 3,
+        "kind": "offer.drafted",
+        "subject": "8f85719752d13cccdcf5b46d",
+        "detail": "rules",
+        "created": 1797159033
+      },
+      {
+        "id": 2,
+        "kind": "evidence.imported",
+        "subject": "eed4efa6ad26e772790cc8e6",
+        "detail": "",
+        "created": 1797159033
+      },
+      {
+        "id": 1,
+        "kind": "dealer.created",
+        "subject": "eed4efa6ad26e772790cc8e6",
+        "detail": "",
+        "created": 1797159033
+      }
+    ],
+    "metrics": {
+      "explicit_requests": 1,
+      "active_spaces": 1,
+      "delivered_orders": 1
+    }
+  },
+  "/api/admin/operations": {
+    "mode": "local rule-based pilot; internal plans only",
+    "as_of": 1797159033,
+    "policy": {
+      "id": 1,
+      "goal": "建立区域经销网络，推进已明确的合作请求",
+      "capacity": 6,
+      "interval_minutes": 15,
+      "state": "running",
+      "next_run": 1797159933,
+      "revision": 1
+    },
+    "latest": {
+      "id": "b3249d81e84ea54c2a009155",
+      "created": 1797159033,
+      "trigger": "manual",
+      "revision": 1,
+      "goal": "建立区域经销网络，推进已明确的合作请求",
+      "capacity": 6,
+      "available": 8
+    },
+    "plan": [
+      {
+        "actions": [
+          {
+            "detail": "Review card conversation message; verify identity, relevance and actual cooperation intent.",
+            "due": 1797159033,
+            "id": "00c1d9e01e0f73d5b85d1834",
+            "kind": "conversation_review",
+            "label": "处理商业对话",
+            "page": "conversations",
+            "priority": 91,
+            "reason": "已记录客户主动消息或对话复核；不能仅凭打开邮件认定意向。",
+            "source": "task",
+            "current": true
+          }
+        ],
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "due": 1797159033,
+        "key": "dealer:6d0de1c57ab5db12a9c59092",
+        "name": "Gulf Patio (demo)",
+        "priority": 91,
+        "region": "St. Petersburg",
+        "territory": "5d69029b6e480f5936aeab03",
+        "current_count": 1
+      },
+      {
+        "actions": [
+          {
+            "detail": "Check simulated delivery outcome and identify useful replenishment support.",
+            "due": 1797159033,
+            "id": "037d1f62419a2c33aa80f44f",
+            "kind": "aftercare",
+            "label": "复核模拟履约与销售支持",
+            "page": "commerce",
+            "priority": 78,
+            "reason": "已记录模拟签收；不是实际销售证明。",
+            "source": "task",
+            "current": true
+          },
+          {
+            "detail": "Verify dealer identity and approve channel terms before opening a space. Limestone pool coping / 1 case(s), ZIP 33602. Estimated wholesale + freight: $88.00.",
+            "due": 1797159033,
+            "id": "1add30b748b6d4f716c0367f",
+            "kind": "activation",
+            "label": "复核已激活合作的待办结案",
+            "page": "followups",
+            "priority": 58,
+            "reason": "合作空间已经激活；不要重复开通，复核原待办。",
+            "source": "task",
+            "current": true
+          },
+          {
+            "detail": "Review simulated order territory-fixture-order before reserving stock.",
+            "due": 1797159033,
+            "id": "3dbdf74410dc2de22412a4f9",
+            "kind": "order_review",
+            "label": "复核订单待办结案",
+            "page": "followups",
+            "priority": 58,
+            "reason": "订单状态已变化；不要重复提交、预留或发货。",
+            "source": "task",
+            "current": true
+          }
+        ],
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "due": 1797159033,
+        "key": "dealer:eed4efa6ad26e772790cc8e6",
+        "name": "Tampa Outdoor Supply (demo)",
+        "priority": 78,
+        "region": "Tampa",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "current_count": 3
+      },
+      {
+        "actions": [
+          {
+            "detail": "核验企业与品类证据：Lakeland Outdoor (demo)。仅生成内部经营行动，不自动对外触达。",
+            "due": 1797159033,
+            "id": "d3dfd85070727052901310e4",
+            "kind": "research",
+            "label": "核验目标企业",
+            "page": "research",
+            "priority": 42,
+            "reason": "现有企业资料尚不足以确定合作意向。",
+            "source": "territory",
+            "current": true
+          }
+        ],
+        "dealer": "18adf183a6ca72e3941e9915",
+        "due": 1797159033,
+        "key": "dealer:18adf183a6ca72e3941e9915",
+        "name": "Lakeland Outdoor (demo)",
+        "priority": 42,
+        "region": "Lakeland",
+        "territory": "9aaf3e156f2587136823bf11",
+        "current_count": 1
+      },
+      {
+        "actions": [
+          {
+            "detail": "核验企业与品类证据：Clearwater Garden (demo)。仅生成内部经营行动，不自动对外触达。",
+            "due": 1797159033,
+            "id": "435cf44ffbb0515a88dd2ec5",
+            "kind": "research",
+            "label": "核验目标企业",
+            "page": "research",
+            "priority": 42,
+            "reason": "现有企业资料尚不足以确定合作意向。",
+            "source": "territory",
+            "current": true
+          }
+        ],
+        "dealer": "909b58e7b0f984448304a015",
+        "due": 1797159033,
+        "key": "dealer:909b58e7b0f984448304a015",
+        "name": "Clearwater Garden (demo)",
+        "priority": 42,
+        "region": "Clearwater",
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "current_count": 1
+      },
+      {
+        "actions": [
+          {
+            "detail": "目标合作空间 1 家；当前候选 0 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033,
+            "id": "e3745034737063ae5f2b0fbb",
+            "kind": "prospect",
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "priority": 35,
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "source": "territory",
+            "current": true
+          }
+        ],
+        "dealer": null,
+        "due": 1797159033,
+        "key": "region:3b182593c5020acee7fc376c",
+        "name": "Sarasota",
+        "priority": 35,
+        "region": "Sarasota",
+        "territory": "3b182593c5020acee7fc376c",
+        "current_count": 1
+      },
+      {
+        "actions": [
+          {
+            "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033,
+            "id": "48b63d605e1d7e9196e52886",
+            "kind": "prospect",
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "priority": 35,
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "source": "territory",
+            "current": true
+          }
+        ],
+        "dealer": null,
+        "due": 1797159033,
+        "key": "region:50ab62ff36f63e5c1c21f5eb",
+        "name": "Clearwater",
+        "priority": 35,
+        "region": "Clearwater",
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "current_count": 1
+      }
+    ],
+    "queue": [
+      {
+        "key": "dealer:6d0de1c57ab5db12a9c59092",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "territory": "5d69029b6e480f5936aeab03",
+        "name": "Gulf Patio (demo)",
+        "region": "St. Petersburg",
+        "actions": [
+          {
+            "source": "task",
+            "id": "00c1d9e01e0f73d5b85d1834",
+            "kind": "conversation_review",
+            "priority": 91,
+            "label": "处理商业对话",
+            "page": "conversations",
+            "reason": "已记录客户主动消息或对话复核；不能仅凭打开邮件认定意向。",
+            "detail": "Review card conversation message; verify identity, relevance and actual cooperation intent.",
+            "due": 1797159033
+          }
+        ],
+        "priority": 91,
+        "due": 1797159033
+      },
+      {
+        "key": "dealer:eed4efa6ad26e772790cc8e6",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "name": "Tampa Outdoor Supply (demo)",
+        "region": "Tampa",
+        "actions": [
+          {
+            "source": "task",
+            "id": "037d1f62419a2c33aa80f44f",
+            "kind": "aftercare",
+            "priority": 78,
+            "label": "复核模拟履约与销售支持",
+            "page": "commerce",
+            "reason": "已记录模拟签收；不是实际销售证明。",
+            "detail": "Check simulated delivery outcome and identify useful replenishment support.",
+            "due": 1797159033
+          },
+          {
+            "source": "task",
+            "id": "1add30b748b6d4f716c0367f",
+            "kind": "activation",
+            "priority": 58,
+            "label": "复核已激活合作的待办结案",
+            "page": "followups",
+            "reason": "合作空间已经激活；不要重复开通，复核原待办。",
+            "detail": "Verify dealer identity and approve channel terms before opening a space. Limestone pool coping / 1 case(s), ZIP 33602. Estimated wholesale + freight: $88.00.",
+            "due": 1797159033
+          },
+          {
+            "source": "task",
+            "id": "3dbdf74410dc2de22412a4f9",
+            "kind": "order_review",
+            "priority": 58,
+            "label": "复核订单待办结案",
+            "page": "followups",
+            "reason": "订单状态已变化；不要重复提交、预留或发货。",
+            "detail": "Review simulated order territory-fixture-order before reserving stock.",
+            "due": 1797159033
+          }
+        ],
+        "priority": 78,
+        "due": 1797159033
+      },
+      {
+        "key": "dealer:18adf183a6ca72e3941e9915",
+        "dealer": "18adf183a6ca72e3941e9915",
+        "territory": "9aaf3e156f2587136823bf11",
+        "name": "Lakeland Outdoor (demo)",
+        "region": "Lakeland",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "d3dfd85070727052901310e4",
+            "kind": "research",
+            "priority": 42,
+            "label": "核验目标企业",
+            "page": "research",
+            "reason": "现有企业资料尚不足以确定合作意向。",
+            "detail": "核验企业与品类证据：Lakeland Outdoor (demo)。仅生成内部经营行动，不自动对外触达。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 42,
+        "due": 1797159033
+      },
+      {
+        "key": "dealer:909b58e7b0f984448304a015",
+        "dealer": "909b58e7b0f984448304a015",
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "name": "Clearwater Garden (demo)",
+        "region": "Clearwater",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "435cf44ffbb0515a88dd2ec5",
+            "kind": "research",
+            "priority": 42,
+            "label": "核验目标企业",
+            "page": "research",
+            "reason": "现有企业资料尚不足以确定合作意向。",
+            "detail": "核验企业与品类证据：Clearwater Garden (demo)。仅生成内部经营行动，不自动对外触达。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 42,
+        "due": 1797159033
+      },
+      {
+        "key": "region:3b182593c5020acee7fc376c",
+        "dealer": null,
+        "territory": "3b182593c5020acee7fc376c",
+        "name": "Sarasota",
+        "region": "Sarasota",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "e3745034737063ae5f2b0fbb",
+            "kind": "prospect",
+            "priority": 35,
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "detail": "目标合作空间 1 家；当前候选 0 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 35,
+        "due": 1797159033
+      },
+      {
+        "key": "region:50ab62ff36f63e5c1c21f5eb",
+        "dealer": null,
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "name": "Clearwater",
+        "region": "Clearwater",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "48b63d605e1d7e9196e52886",
+            "kind": "prospect",
+            "priority": 35,
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 35,
+        "due": 1797159033
+      },
+      {
+        "key": "region:5d69029b6e480f5936aeab03",
+        "dealer": null,
+        "territory": "5d69029b6e480f5936aeab03",
+        "name": "St. Petersburg",
+        "region": "St. Petersburg",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "b0cec0b8b38b0072fcec1c05",
+            "kind": "prospect",
+            "priority": 35,
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 35,
+        "due": 1797159033
+      },
+      {
+        "key": "region:9aaf3e156f2587136823bf11",
+        "dealer": null,
+        "territory": "9aaf3e156f2587136823bf11",
+        "name": "Lakeland",
+        "region": "Lakeland",
+        "actions": [
+          {
+            "source": "territory",
+            "id": "ccc010a0f5cffaa835a7c5d2",
+            "kind": "prospect",
+            "priority": 35,
+            "label": "补充区域候选企业",
+            "page": "territory",
+            "reason": "区域尚有规划缺口；需要真实公开来源。",
+            "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+            "due": 1797159033
+          }
+        ],
+        "priority": 35,
+        "due": 1797159033
+      }
+    ],
+    "queue_total": 8,
+    "history": [
+      {
+        "id": "b3249d81e84ea54c2a009155",
+        "created": 1797159033,
+        "trigger": "manual",
+        "revision": 1,
+        "goal": "建立区域经销网络，推进已明确的合作请求",
+        "capacity": 6,
+        "available": 8,
+        "selected": 6
+      },
+      {
+        "id": "aab4c410e3b9848e9c0a5839",
+        "created": 1797159033,
+        "trigger": "scheduled",
+        "revision": 1,
+        "goal": "建立区域经销网络，推进已明确的合作请求",
+        "capacity": 6,
+        "available": 6,
+        "selected": 6
+      }
+    ],
+    "metrics": {
+      "eligible_dealers": 4,
+      "explicit_dealers": 2,
+      "active_spaces": 1,
+      "delivered_demo_dealers": 1,
+      "due_packages": 8,
+      "priority_packages": 1,
+      "scheduled_followups": 2
+    },
+    "upcoming": [
+      {
+        "id": "3e30a033df2259ee6dc04a64",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "name": "Tampa Outdoor Supply (demo)",
+        "kind": "unanswered_request",
+        "due": 1797245433
+      },
+      {
+        "id": "c22ba0873ddbbe22886228df",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "name": "Gulf Patio (demo)",
+        "kind": "conversation_review",
+        "due": 1797245433
+      }
+    ],
+    "events": [
+      {
+        "id": 21,
+        "kind": "conversation.received",
+        "created": 1797159033,
+        "label": "收到商业消息"
+      },
+      {
+        "id": 20,
+        "kind": "offer.published",
+        "created": 1797159033,
+        "label": "发布经营卡片"
+      },
+      {
+        "id": 19,
+        "kind": "offer.drafted",
+        "created": 1797159033,
+        "label": "生成经营卡片"
+      },
+      {
+        "id": 18,
+        "kind": "evidence.imported",
+        "created": 1797159033,
+        "label": "导入研究证据"
+      },
+      {
+        "id": 17,
+        "kind": "territory.dealer_assigned",
+        "created": 1797159033,
+        "label": "分配区域客户"
+      },
+      {
+        "id": 16,
+        "kind": "dealer.created",
+        "created": 1797159033,
+        "label": "建立经销商档案"
+      },
+      {
+        "id": 15,
+        "kind": "territory.dealer_assigned",
+        "created": 1797159033,
+        "label": "分配区域客户"
+      },
+      {
+        "id": 14,
+        "kind": "dealer.created",
+        "created": 1797159033,
+        "label": "建立经销商档案"
+      },
+      {
+        "id": 13,
+        "kind": "territory.dealer_assigned",
+        "created": 1797159033,
+        "label": "分配区域客户"
+      },
+      {
+        "id": 12,
+        "kind": "dealer.created",
+        "created": 1797159033,
+        "label": "建立经销商档案"
+      },
+      {
+        "id": 11,
+        "kind": "order.delivered",
+        "created": 1797159033,
+        "label": "模拟订单签收"
+      },
+      {
+        "id": 9,
+        "kind": "order.reserved",
+        "created": 1797159033,
+        "label": "模拟库存预留"
+      },
+      {
+        "id": 8,
+        "kind": "order.requested",
+        "created": 1797159033,
+        "label": "模拟订单提交"
+      },
+      {
+        "id": 7,
+        "kind": "space.activated",
+        "created": 1797159033,
+        "label": "激活合作空间"
+      },
+      {
+        "id": 6,
+        "kind": "agent.planned",
+        "created": 1797159033,
+        "label": "经营循环处理请求"
+      }
+    ],
+    "zones": [
+      {
+        "id": "50ab62ff36f63e5c1c21f5eb",
+        "name": "Clearwater",
+        "goal": 1,
+        "inside": true,
+        "state": "running",
+        "active_count": 0,
+        "candidate_count": 1,
+        "explicit_count": 0
+      },
+      {
+        "id": "9aaf3e156f2587136823bf11",
+        "name": "Lakeland",
+        "goal": 1,
+        "inside": true,
+        "state": "running",
+        "active_count": 0,
+        "candidate_count": 1,
+        "explicit_count": 0
+      },
+      {
+        "id": "c1f70db6497fbf9e1edd34f3",
+        "name": "Orlando",
+        "goal": 1,
+        "inside": false,
+        "state": "running",
+        "active_count": 0,
+        "candidate_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "3b182593c5020acee7fc376c",
+        "name": "Sarasota",
+        "goal": 1,
+        "inside": true,
+        "state": "running",
+        "active_count": 0,
+        "candidate_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "5d69029b6e480f5936aeab03",
+        "name": "St. Petersburg",
+        "goal": 1,
+        "inside": true,
+        "state": "running",
+        "active_count": 0,
+        "candidate_count": 1,
+        "explicit_count": 1
+      },
+      {
+        "id": "f331cc580e9b9aa0c2dc8a30",
+        "name": "Tampa",
+        "goal": 1,
+        "inside": true,
+        "state": "running",
+        "active_count": 1,
+        "candidate_count": 1,
+        "explicit_count": 1
+      }
+    ]
+  },
+  "/api/admin/territory": {
+    "hubs": [
+      {
+        "id": "a4a4ef99c207025decca96b2",
+        "name": "Tampa · 示例海外仓",
+        "lat": 27.95,
+        "lon": -82.46,
+        "radius": 100.0,
+        "mode": "demo"
+      }
+    ],
+    "zones": [
+      {
+        "id": "50ab62ff36f63e5c1c21f5eb",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "Clearwater",
+        "lat": 27.97,
+        "lon": -82.8,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 33.5,
+        "inside": true,
+        "dealers": [
+          {
+            "id": "909b58e7b0f984448304a015",
+            "name": "Clearwater Garden (demo)",
+            "region": "Clearwater",
+            "stage": "research",
+            "verified_evidence": 0,
+            "explicit_requests": 0,
+            "active": false,
+            "delivered_demo": 0,
+            "suppressed": false
+          }
+        ],
+        "candidate_count": 1,
+        "active_count": 0,
+        "delivered_demo_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "9aaf3e156f2587136823bf11",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "Lakeland",
+        "lat": 28.04,
+        "lon": -81.95,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 51.1,
+        "inside": true,
+        "dealers": [
+          {
+            "id": "18adf183a6ca72e3941e9915",
+            "name": "Lakeland Outdoor (demo)",
+            "region": "Lakeland",
+            "stage": "research",
+            "verified_evidence": 0,
+            "explicit_requests": 0,
+            "active": false,
+            "delivered_demo": 0,
+            "suppressed": false
+          }
+        ],
+        "candidate_count": 1,
+        "active_count": 0,
+        "delivered_demo_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "c1f70db6497fbf9e1edd34f3",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "Orlando",
+        "lat": 28.54,
+        "lon": -81.38,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 124.5,
+        "inside": false,
+        "dealers": [],
+        "candidate_count": 0,
+        "active_count": 0,
+        "delivered_demo_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "3b182593c5020acee7fc376c",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "Sarasota",
+        "lat": 27.34,
+        "lon": -82.54,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 68.3,
+        "inside": true,
+        "dealers": [],
+        "candidate_count": 0,
+        "active_count": 0,
+        "delivered_demo_count": 0,
+        "explicit_count": 0
+      },
+      {
+        "id": "5d69029b6e480f5936aeab03",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "St. Petersburg",
+        "lat": 27.77,
+        "lon": -82.64,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 26.7,
+        "inside": true,
+        "dealers": [
+          {
+            "id": "6d0de1c57ab5db12a9c59092",
+            "name": "Gulf Patio (demo)",
+            "region": "St. Petersburg",
+            "stage": "conversation",
+            "verified_evidence": 1,
+            "explicit_requests": 1,
+            "active": false,
+            "delivered_demo": 0,
+            "suppressed": false
+          }
+        ],
+        "candidate_count": 1,
+        "active_count": 0,
+        "delivered_demo_count": 0,
+        "explicit_count": 1
+      },
+      {
+        "id": "f331cc580e9b9aa0c2dc8a30",
+        "hub": "a4a4ef99c207025decca96b2",
+        "name": "Tampa",
+        "lat": 27.95,
+        "lon": -82.46,
+        "goal": 1,
+        "state": "running",
+        "created": 1797159033,
+        "distance_km": 0.0,
+        "inside": true,
+        "dealers": [
+          {
+            "id": "eed4efa6ad26e772790cc8e6",
+            "name": "Tampa Outdoor Supply (demo)",
+            "region": "Tampa Bay, Florida",
+            "stage": "growth",
+            "verified_evidence": 1,
+            "explicit_requests": 1,
+            "active": true,
+            "delivered_demo": 1,
+            "suppressed": false
+          }
+        ],
+        "candidate_count": 1,
+        "active_count": 1,
+        "delivered_demo_count": 1,
+        "explicit_count": 1
+      }
+    ],
+    "actions": [
+      {
+        "id": "48b63d605e1d7e9196e52886",
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "subject": "region",
+        "kind": "prospect",
+        "state": "pending",
+        "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "ccc010a0f5cffaa835a7c5d2",
+        "territory": "9aaf3e156f2587136823bf11",
+        "subject": "region",
+        "kind": "prospect",
+        "state": "pending",
+        "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "e3745034737063ae5f2b0fbb",
+        "territory": "3b182593c5020acee7fc376c",
+        "subject": "region",
+        "kind": "prospect",
+        "state": "pending",
+        "detail": "目标合作空间 1 家；当前候选 0 家。补充公开来源并核验本地销售能力。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "b0cec0b8b38b0072fcec1c05",
+        "territory": "5d69029b6e480f5936aeab03",
+        "subject": "region",
+        "kind": "prospect",
+        "state": "pending",
+        "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "435cf44ffbb0515a88dd2ec5",
+        "territory": "50ab62ff36f63e5c1c21f5eb",
+        "subject": "909b58e7b0f984448304a015",
+        "kind": "research",
+        "state": "pending",
+        "detail": "核验企业与品类证据：Clearwater Garden (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "d3dfd85070727052901310e4",
+        "territory": "9aaf3e156f2587136823bf11",
+        "subject": "18adf183a6ca72e3941e9915",
+        "kind": "research",
+        "state": "pending",
+        "detail": "核验企业与品类证据：Lakeland Outdoor (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "de92740443d07a7b207615bc",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "subject": "eed4efa6ad26e772790cc8e6",
+        "kind": "growth",
+        "state": "pending",
+        "detail": "核验复购与品类扩张：Tampa Outdoor Supply (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "dcf9e9e26fa9663b71427b94",
+        "territory": "5d69029b6e480f5936aeab03",
+        "subject": "6d0de1c57ab5db12a9c59092",
+        "kind": "conversation",
+        "state": "pending",
+        "detail": "处理主动合作需求：Gulf Patio (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "5702fba301e07fa299f06fa3",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "subject": "eed4efa6ad26e772790cc8e6",
+        "kind": "card",
+        "state": "stale",
+        "detail": "准备经营卡片：Tampa Outdoor Supply (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "497b652b9d9d8a926ac26bdf",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "subject": "region",
+        "kind": "prospect",
+        "state": "stale",
+        "detail": "目标合作空间 1 家；当前候选 1 家。补充公开来源并核验本地销售能力。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "385e99b1ba625dcecfa365ac",
+        "territory": "f331cc580e9b9aa0c2dc8a30",
+        "subject": "eed4efa6ad26e772790cc8e6",
+        "kind": "conversation",
+        "state": "stale",
+        "detail": "处理主动合作需求：Tampa Outdoor Supply (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      },
+      {
+        "id": "ae0cf64c5c0429af77748f46",
+        "territory": "5d69029b6e480f5936aeab03",
+        "subject": "6d0de1c57ab5db12a9c59092",
+        "kind": "research",
+        "state": "stale",
+        "detail": "核验企业与品类证据：Gulf Patio (demo)。仅生成内部经营行动，不自动对外触达。",
+        "due": 1797159033,
+        "updated": 1797159033
+      }
+    ],
+    "unassigned": [],
+    "mode": "local planning; no real coverage or external action"
+  },
+  "/api/admin/conversations": {
+    "threads": [
+      {
+        "id": "8f85719752d13cccdcf5b46d",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "state": "published",
+        "expires": 1799751033,
+        "name": "Tampa Outdoor Supply (demo)",
+        "email": "buyer@example.invalid",
+        "headline": "Expand your product range, not your inventory.",
+        "messages": [],
+        "pending": [],
+        "available": true,
+        "drafts": [],
+        "deliveries": []
+      },
+      {
+        "id": "4adc0fddd4adbdd5433743a8",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "state": "published",
+        "expires": 1799751033,
+        "name": "Gulf Patio (demo)",
+        "email": "",
+        "headline": "Expand your product range, not your inventory.",
+        "messages": [
+          {
+            "id": "ops-ui-message-1",
+            "channel": "card",
+            "author": "buyer",
+            "body": "Demo inquiry: can we sell pool coping without stock?",
+            "parent": null,
+            "created": 1797159033,
+            "external_id": null
+          },
+          {
+            "id": "6e77146444b912b929dd957b",
+            "channel": "card",
+            "author": "assistant",
+            "body": "Your message has been recorded. A supplier representative will review your question. This pilot cannot confirm commercial terms, delivery or commitments.",
+            "parent": "ops-ui-message-1",
+            "created": 1797159033,
+            "external_id": null
+          }
+        ],
+        "pending": [
+          "ops-ui-message-1"
+        ],
+        "available": true,
+        "drafts": [],
+        "deliveries": []
+      }
+    ],
+    "smtp_configured": false,
+    "model_configured": false
+  },
+  "/api/admin/commerce": {
+    "warehouse": {
+      "as_of": null,
+      "name": "Tampa demo warehouse",
+      "shipping": {
+        "base_per_order": 15,
+        "demo_zip_prefixes": [
+          "335",
+          "336",
+          "337",
+          "346"
+        ]
+      },
+      "source": "demo catalog",
+      "source_id": "initial"
+    },
+    "fresh": true,
+    "inventory": [
+      {
+        "category": "Pool edge",
+        "cost": 65,
+        "default_sale": 120,
+        "description": "A complementary product line for pool contractors and outdoor living retailers.",
+        "id": "coping",
+        "name": "Limestone pool coping",
+        "shipping_per_unit": 8,
+        "stock": 47,
+        "unit": "case / 4 pieces"
+      },
+      {
+        "category": "Outdoor paving",
+        "cost": 85,
+        "default_sale": 145,
+        "description": "Extend a landscape or patio catalog with natural stone finishes.",
+        "id": "pavers",
+        "name": "Natural stone pavers",
+        "shipping_per_unit": 12,
+        "stock": 36,
+        "unit": "case"
+      },
+      {
+        "category": "Patio surfaces",
+        "cost": 45,
+        "default_sale": 120,
+        "description": "A smaller pack format for outdoor surface projects and repairs.",
+        "id": "tiles",
+        "name": "Outdoor stone tiles",
+        "shipping_per_unit": 6,
+        "stock": 72,
+        "unit": "case"
+      }
+    ],
+    "imports": [],
+    "terms": [],
+    "fulfillments": [],
+    "launches": [],
+    "demo": true,
+    "provider_configured": false
+  },
+  "/api/admin/commerce/example": {
+    "schema": "agentive.warehouse.v1",
+    "currency": "USD",
+    "warehouse": "Tampa demo warehouse",
+    "source": "simulated WMS export",
+    "snapshot_id": "demo-724d8d9ac2a87c3c4650f844",
+    "as_of": 1797159033,
+    "shipping": {
+      "base_per_order": 15,
+      "demo_zip_prefixes": [
+        "335",
+        "336",
+        "337",
+        "346"
+      ]
+    },
+    "products": [
+      {
+        "sku": "coping",
+        "available": 47,
+        "dealer_price": 65,
+        "shipping_per_unit": 8
+      },
+      {
+        "sku": "pavers",
+        "available": 36,
+        "dealer_price": 85,
+        "shipping_per_unit": 12
+      },
+      {
+        "sku": "tiles",
+        "available": 72,
+        "dealer_price": 45,
+        "shipping_per_unit": 6
+      }
+    ]
+  },
+  "/api/admin/readiness": {
+    "research_configured": false,
+    "model_configured": false
+  },
+  "/api/admin/dealers/eed4efa6ad26e772790cc8e6/category-workspace": {
+    "dealer": "eed4efa6ad26e772790cc8e6",
+    "sources": [
+      {
+        "id": "a40c8e3ce1cf6cf4a492beb0",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "url": "https://tampa-outdoor.example.invalid/catalog",
+        "excerpt": "DEMO FIXTURE: sells pool equipment and patio products; complementary stone products are a hypothesis. No real buyer research.",
+        "verified": 1,
+        "created": 1797159033,
+        "kind": "demo"
+      }
+    ],
+    "assessment": {
+      "id": "45acdd7e499196e8f59a1df5",
+      "dealer": "eed4efa6ad26e772790cc8e6",
+      "fingerprint": "83b84214b77de043d8aadf76a72a8f2c34bfbb68d91f726b98aaa8457c24c3b1",
+      "report": {
+        "candidates": [
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Pool edge",
+            "eligible": true,
+            "name": "Limestone pool coping",
+            "overlap": [],
+            "pending": [],
+            "related": [
+              {
+                "id": "a40c8e3ce1cf6cf4a492beb0",
+                "kind": "demo",
+                "terms": [
+                  "pool equipment"
+                ],
+                "url": "https://tampa-outdoor.example.invalid/catalog"
+              }
+            ],
+            "sku": "coping",
+            "state": "adjacent_hypothesis"
+          },
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Outdoor paving",
+            "eligible": true,
+            "name": "Natural stone pavers",
+            "overlap": [],
+            "pending": [],
+            "related": [
+              {
+                "id": "a40c8e3ce1cf6cf4a492beb0",
+                "kind": "demo",
+                "terms": [
+                  "patio products"
+                ],
+                "url": "https://tampa-outdoor.example.invalid/catalog"
+              }
+            ],
+            "sku": "pavers",
+            "state": "adjacent_hypothesis"
+          },
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Patio surfaces",
+            "eligible": true,
+            "name": "Outdoor stone tiles",
+            "overlap": [],
+            "pending": [],
+            "related": [
+              {
+                "id": "a40c8e3ce1cf6cf4a492beb0",
+                "kind": "demo",
+                "terms": [
+                  "patio products"
+                ],
+                "url": "https://tampa-outdoor.example.invalid/catalog"
+              }
+            ],
+            "sku": "tiles",
+            "state": "adjacent_hypothesis"
+          }
+        ],
+        "company": "Tampa Outdoor Supply (demo)",
+        "dealer": "eed4efa6ad26e772790cc8e6",
+        "notice": "Category mentions are lexical signals, not proven current assortment or buying intent. Missing evidence does not establish a gap.",
+        "region": "Tampa Bay, Florida",
+        "reviewed_count": 1,
+        "sources": [
+          {
+            "id": "a40c8e3ce1cf6cf4a492beb0",
+            "kind": "demo",
+            "url": "https://tampa-outdoor.example.invalid/catalog",
+            "verified": true
+          }
+        ],
+        "unreviewed_count": 0,
+        "version": "category-evidence-v1"
+      },
+      "created": 1797159033,
+      "stale": false
+    },
+    "runs": [],
+    "drafts": []
+  },
+  "/api/admin/dealers/6d0de1c57ab5db12a9c59092/category-workspace": {
+    "dealer": "6d0de1c57ab5db12a9c59092",
+    "sources": [
+      {
+        "id": "3f1df4aa65958df25fa33cd7",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "url": "https://gulf-patio.example.invalid/catalog",
+        "excerpt": "Fictional sample: patio furniture and outdoor living retail.",
+        "verified": 1,
+        "created": 1797159033,
+        "kind": "demo"
+      }
+    ],
+    "assessment": {
+      "id": "301035a4b08670e09f0c8cb1",
+      "dealer": "6d0de1c57ab5db12a9c59092",
+      "fingerprint": "6e33aac55b72d45bc5dbfefd052b54c8aa5ae53e63c68d9dad3cddd73137627b",
+      "report": {
+        "candidates": [
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Pool edge",
+            "eligible": false,
+            "name": "Limestone pool coping",
+            "overlap": [],
+            "pending": [],
+            "related": [],
+            "sku": "coping",
+            "state": "insufficient"
+          },
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Outdoor paving",
+            "eligible": true,
+            "name": "Natural stone pavers",
+            "overlap": [],
+            "pending": [],
+            "related": [
+              {
+                "id": "3f1df4aa65958df25fa33cd7",
+                "kind": "demo",
+                "terms": [
+                  "patio furniture"
+                ],
+                "url": "https://gulf-patio.example.invalid/catalog"
+              }
+            ],
+            "sku": "pavers",
+            "state": "adjacent_hypothesis"
+          },
+          {
+            "available": true,
+            "buyer_intent": "unknown",
+            "category": "Patio surfaces",
+            "eligible": true,
+            "name": "Outdoor stone tiles",
+            "overlap": [],
+            "pending": [],
+            "related": [
+              {
+                "id": "3f1df4aa65958df25fa33cd7",
+                "kind": "demo",
+                "terms": [
+                  "outdoor living",
+                  "patio furniture"
+                ],
+                "url": "https://gulf-patio.example.invalid/catalog"
+              }
+            ],
+            "sku": "tiles",
+            "state": "adjacent_hypothesis"
+          }
+        ],
+        "company": "Gulf Patio (demo)",
+        "dealer": "6d0de1c57ab5db12a9c59092",
+        "notice": "Category mentions are lexical signals, not proven current assortment or buying intent. Missing evidence does not establish a gap.",
+        "region": "St. Petersburg",
+        "reviewed_count": 1,
+        "sources": [
+          {
+            "id": "3f1df4aa65958df25fa33cd7",
+            "kind": "demo",
+            "url": "https://gulf-patio.example.invalid/catalog",
+            "verified": true
+          }
+        ],
+        "unreviewed_count": 0,
+        "version": "category-evidence-v1"
+      },
+      "created": 1797159033,
+      "stale": false
+    },
+    "runs": [],
+    "drafts": []
+  },
+  "/api/admin/dealers/909b58e7b0f984448304a015/category-workspace": {
+    "dealer": "909b58e7b0f984448304a015",
+    "sources": [],
+    "assessment": null,
+    "runs": [],
+    "drafts": []
+  },
+  "/api/admin/dealers/18adf183a6ca72e3941e9915/category-workspace": {
+    "dealer": "18adf183a6ca72e3941e9915",
+    "sources": [],
+    "assessment": null,
+    "runs": [],
+    "drafts": []
+  }
+}
