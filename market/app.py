@@ -300,7 +300,7 @@ def create_app(config=None):
     def factory_asset(name):
         if name in ('goods.js','ledger.js','sheets.js'):
             return FileResponse(Path(__file__).resolve().parents[1]/'site'/name)
-        if name not in ('factory.js','factory.css','brand.svg','port.webp'):
+        if name not in ('factory.js','offer-model.js','factory.css','brand.svg','port.webp'):
             return fail('资源不存在',404)
         return FileResponse(Path(__file__).parent/'web'/'factory'/name)
     @route('/assets/{name}','GET')

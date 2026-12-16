@@ -7,3 +7,16 @@ window.FACTORY_EXAMPLES=[
 ['澳洲屋顶光伏项目','澳大利亚','悉尼','新能源','光伏组件、铝合金安装支架','项目配套','分批交付','住宅安装商、工程承包商','住宅屋顶项目征集组件和支架配套供应商，需能按阶段安排交付。','工程安装团队、项目渠道','提供技术规格、合规文件与质保范围。','悉尼项目仓',10],
 ['日本生活品牌箱包采购','日本','大阪','箱包','帆布托特包、棉布购物袋','OEM 定制','打样后确认','生活方式品牌、精品零售店','寻找可定制提手及内袋结构的帆布包加工厂，首轮以品牌系列打样为主。','线下零售门店、品牌设计团队','提供面料克重、颜色和丝印工艺说明。','大阪港',18]
 ].map(([title,country,city,industry,need,mode,quantity,buyers,summary,resources,details,delivery,days],i)=>({id:i+1,title,country,city,industry,need,mode,quantity,buyers,summary,resources,details,delivery,days,cover:i,unlocked:true,active:true,credit_cost:0,kind:'rfq'}))
+// Illustrative briefs only. Quantity and lead time belong to the specified SKU.
+const briefs=[
+  [['石灰岩泳池压顶石','610 × 305 × 30 mm，单侧圆边',480,'件',30],['庭院铺路石','600 × 400 × 30 mm，防滑面',200,'平方米',35]],
+  [['藤编双人沙发','铝合金框架，含可拆洗坐垫',60,'套',35],['庭院餐桌椅','一桌四椅，平板包装',40,'套',35],['户外躺椅','靠背可调，耐候面料',80,'张',28]],
+  [['陶瓷花瓶','高 28 cm，哑光米白釉',300,'件',25],['餐盘','直径 26 cm，素色釉',600,'件',30],['装饰摆件','陶瓷，按确认样生产',200,'件',30]],
+  [['可拆洗宠物窝','90 × 65 cm，可拆外套',200,'件',21],['宠物垫','60 × 45 cm，防滑底',400,'件',25]],
+  [['光伏组件','约 450 W，需提供参数表',120,'块',45],['铝合金安装支架','瓦片屋面，按图确认',24,'套',30]],
+  [['帆布托特包','12 安帆布，双面丝印',500,'只',21],['棉布购物袋','38 × 42 cm，加固提手',800,'只',28]]
+]
+window.FACTORY_EXAMPLES.forEach((o,i)=>{
+  o.example=true
+  o.lines=briefs[i].map(([product,spec,qty,unit,lead])=>({product,spec,qty,unit,lead}))
+})
