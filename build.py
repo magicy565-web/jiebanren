@@ -78,6 +78,16 @@ bundle('dealer',['dealer','conversation','checkout'])
 
 put('trade-route.js',src('site/trade-route.js'))
 put('store.html',src('site/store.html').replace('<script src="/review.js"></script><script src="/store.js"></script>', '<script src="/trade-route.js"></script>'))
-put('trade.js',js('site/icons.js')+js('site/goods.js')+js('site/ledger.js')+js('site/sheets.js')+js('site/trade.js'))
+put('trade.js',js('site/icons.js')+js('site/goods.js')+js('site/ledger.js')+js('site/sheets.js')+js('site/sales.js')+js('site/trade.js'))
 put('store.js',src('site/store.js'))
-put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('site/store.css')+'\n'+src('site/trade.css'))
+put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('site/store.css')+'\n'+src('site/trade.css')+'\n'+src('site/sales.css'))
+
+# The owner-private static deployment keeps the operator workspace and its ledger.
+put('owner.html',src('dist/index.html').replace('<aside class="sidebar"><div class="identity">','<aside class="sidebar"><a href="/" title="返回工厂生意大厅" class="identity">').replace('</div><div class="space-select">','</a><div class="space-select">',1))
+factory=P/'market/web/factory'
+assets=D/'factory-assets'
+assets.mkdir(exist_ok=True)
+for f in factory.iterdir():
+ if f.is_file() and f.suffix in ('.css','.js','.svg','.webp'):shutil.copy2(f,assets/f.name)
+for f in ('goods.js','ledger.js','sheets.js'):shutil.copy2(P/'site'/f,assets/f)
+put('index.html',src('market/web/factory/factory.html').replace('<!-- PREVIEW -->','<script src="/factory-assets/examples.js"></script>'))

@@ -1,0 +1,12 @@
+# Generated files and deployment-specific configuration
+SHA256SUMS
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/backups/
+/local-data/

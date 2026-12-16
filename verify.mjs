@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import vm from 'node:vm'
 const read=f=>readFileSync('dist/'+f,'utf8')
-const html=read('index.html'),dealer=read('dealer.html')
+const html=read('owner.html'),dealer=read('dealer.html')
 const pages=Array.from(html.matchAll(/data-page="([^"]+)"/g),m=>m[1])
 assert.equal(pages.length,13)
 for(const name of pages)assert.ok(html.includes('data-nav="'+name+'"')&&html.includes('value="'+name+'"'))

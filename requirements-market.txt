@@ -1,0 +1,3 @@
+starlette==0.50.0
+uvicorn==0.48.0
+itsdangerous==2.2.0

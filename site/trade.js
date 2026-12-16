@@ -8,7 +8,7 @@
  const empty=()=>({basket:[],saved:[],company:'',mode:'pickup',country:'',zip:'',notes:'',reference:''})
  let buyer=empty()
  const nav=$('store-nav').querySelector('nav')
- const pages={catalog:'Shop products',saved:'Saved items',basket:'Basket',requests:'Purchase requests'}
+ const pages={catalog:'Shop products',sales:'Sales desk',saved:'Saved items',basket:'Basket',requests:'Purchase requests'}
  const path=()=>Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'catalog'
  const opts=(list,current)=>list.map(([v,t])=>`<option value="${E(v)}" ${v===current?'selected':''}>${E(t)}</option>`).join('')
  const row=(k,v)=>`<div class="sheet-line"><span>${E(k)}</span><b>${E(v)}</b></div>`
@@ -29,7 +29,7 @@
   a.download=file+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
  }
  function menu(){
-  nav.innerHTML=Object.entries(pages).map(([k,t])=>`<a href="#${k}" ${path()===k?'aria-current="page"':''}>${t}${k==='catalog'?'':'<span>'+(k==='requests'?requestRows().length:k==='saved'?all.filter(a=>buyer.saved.includes(a.key)).length:buyer[k].length)+'</span>'}</a>`).join('')
+  nav.innerHTML=Object.entries(pages).map(([k,t])=>`<a href="#${k}" ${path()===k?'aria-current="page"':''}>${t}${['catalog','sales'].includes(k)?'':'<span>'+(k==='requests'?requestRows().length:k==='saved'?all.filter(a=>buyer.saved.includes(a.key)).length:buyer[k].length)+'</span>'}</a>`).join('')
  }
  function heading(title,desc,buttons=''){return `<div class="dx-heading"><div><h1>${title}</h1><p>${desc}</p></div><div class="dx-actions">${buttons}</div></div>`}
  function start(event){
@@ -52,6 +52,11 @@
   menu()
   $('tc-update').textContent=banner;$('tc-update').hidden=!banner
   if(path()==='catalog'||path()==='saved')catalog()
+  else if(path()==='sales')SalesDesk.mount({root,db,toast,onBasket:(d,r)=>{
+   if(buyer.basket.length&&!confirm('Replace the current purchase basket with this estimate?'))return;
+   const prior=structuredClone(buyer);Object.assign(buyer,{basket:r.lines.map(({key,sku,name,wh,unit,qty,rate})=>({key,sku,name,wh,unit,qty,rate})),company:d.seller,reference:d.id,notes:'',mode:d.mode,country:d.country,zip:d.zip});
+   if(!save()){buyer=prior;return}location.hash='basket'
+  }})
   else if(path()==='basket')basket()
   else requests()
  }
