@@ -2,10 +2,10 @@
 (()=>{
 const $=s=>document.querySelector(s),main=$('#main'),dlg=$('dialog'),sheet=$('#sheet'),G=Goods,L=TradeLedger
 const demo=Array.isArray(window.FACTORY_EXAMPLES),base='/factory-assets/',esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const paths={hall:'M3 10h18M4 10v10h16V10M2 10l2-7h16l2 7a3.3 3.3 0 01-6.6 0 3.4 3.4 0 01-6.8 0A3.3 3.3 0 012 10M9 20v-5h6v5',mine:'M4 6h16a2 2 0 012 2v11a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2M8 6V3h8v3M2 11q10 5 20 0M12 12v3',goods:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',messages:'M21 11.5c0 5-4 9-9 9a10 10 0 01-4-.8L3 21l1.3-5A9 9 0 1121 11.5ZM8 10h8M8 14h5',ai:'M5 6h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V8q0-2 2-2M12 6V2M8 11v2M16 11v2M10 16h4M1 11v4M23 11v4',search:'M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0ZM16 16l5 5',save:'M6 3h12a1 1 0 011 1v17l-7-4.5L5 21V4a1 1 0 011-1Z',factory:'M3 21V4h4v8l7-4v5l7-4v12ZM7 17h1m3 0h1m3 0h1',down:'M6 9l6 6 6-6',close:'M6 6l12 12M18 6L6 18',clock:'M21.5 12a9.5 9.5 0 11-19 0 9.5 9.5 0 0119 0ZM12 6v6l4 2',plus:'M5 12h14M12 5v14',check:'M4 12l5 5L20 6',pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0Zm-5 0a3 3 0 11-6 0 3 3 0 016 0Z'}
+const paths={space:'M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z',hall:'M3 10h18M4 10v10h16V10M2 10l2-7h16l2 7a3.3 3.3 0 01-6.6 0 3.4 3.4 0 01-6.8 0A3.3 3.3 0 012 10M9 20v-5h6v5',mine:'M4 6h16a2 2 0 012 2v11a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2M8 6V3h8v3M2 11q10 5 20 0M12 12v3',goods:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',messages:'M21 11.5c0 5-4 9-9 9a10 10 0 01-4-.8L3 21l1.3-5A9 9 0 1121 11.5ZM8 10h8M8 14h5',ai:'M5 6h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V8q0-2 2-2M12 6V2M8 11v2M16 11v2M10 16h4M1 11v4M23 11v4',search:'M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0ZM16 16l5 5',save:'M6 3h12a1 1 0 011 1v17l-7-4.5L5 21V4a1 1 0 011-1Z',factory:'M3 21V4h4v8l7-4v5l7-4v12ZM7 17h1m3 0h1m3 0h1',down:'M6 9l6 6 6-6',close:'M6 6l12 12M18 6L6 18',clock:'M21.5 12a9.5 9.5 0 11-19 0 9.5 9.5 0 0119 0ZM12 6v6l4 2',plus:'M5 12h14M12 5v14',check:'M4 12l5 5L20 6',pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0Zm-5 0a3 3 0 11-6 0 3 3 0 016 0Z'}
 const ic=(k,n=19)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 const values=f=>Object.fromEntries(Array.from(new FormData(f),([k,v])=>[k,typeof v==='string'?v.trim():v]))
-const navs={hall:'生意大厅',mine:'我的生意',goods:'我的供货',messages:'消息',ai:'接班人 AI'},labels={prepared:'已报价',submitted:'待确认',accepted:'合作中',declined:'未通过',withdrawn:'已撤回',draft:'草稿'}
+const navs={hall:'生意大厅',space:'我的生意',mine:'报价记录',goods:'我的供货',ai:'接班人 AI',messages:'消息'},labels={prepared:'已报价',submitted:'待确认',accepted:'申请通过',declined:'未通过',withdrawn:'已撤回',draft:'草稿'}
 const btn=(a,t,id='',cls='act',extra='')=>'<button type="button" data-a="'+a+'" data-id="'+esc(id)+'" class="'+cls+'" '+extra+'>'+t+'</button>'
 const sel=(name,list,v,label)=>'<span class="select"><select aria-label="'+label+'" name="'+name+'">'+list.map(x=>{const [val,txt]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(val)+'" '+(val===v?'selected':'')+'>'+esc(txt)+'</option>'}).join('')+'</select>'+ic('down',16)+'</span>'
 const field=(n,label,v='',extra='',type='text')=>'<label>'+label+'<input name="'+n+'" type="'+type+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -52,19 +52,33 @@ async function load(){
 }
 function bar(){
  const n=apps.filter(unread).length
- $('nav').innerHTML=Object.entries(navs).map(([k,v])=>btn('go',ic(k)+v+(k==='messages'&&n?'<i>'+n+'</i>':''),k,k===view?'on':'',k===view?'aria-current="page"':'')).join('')
- $('#account').innerHTML=(demo?btn('preview','本机工作区','','test'):operator()?'<span class="test">'+Number(session.user.credits)+' 测试积分</span>':'')+btn('profile','<span>'+ic('factory')+'</span><em>'+esc(demo?(store.profile||'工厂端'):session.user?.name||'登录 / 注册')+'</em>'+ic('down',15),'','user','aria-label="工厂账户"')
+ $('nav').innerHTML=Object.entries(navs).filter(([k])=>k!=='messages').map(([k,v])=>btn('go',ic(k)+v+(k==='messages'&&n?'<i>'+n+'</i>':''),k,k===view?'on':'',k===view?'aria-current="page"':'')).join('')
+ const inbox=btn('go',ic('messages',21)+(n?'<i>'+n+'</i>':''),'messages','inbox','aria-label="消息'+(n?'，'+n+' 条未读':'')+'"')
+ if(view==='space'&&demo){
+  $('#account').innerHTML=inbox+'<div id="space-account"></div>'
+  return
+ }
+ $('#account').innerHTML=inbox+(demo?btn('preview','本机资料','','test'):operator()?'<span class="test">'+Number(session.user.credits)+' 测试积分</span>':'')+btn('profile','<span>'+ic('factory')+'</span><em>'+esc(demo?(store.profile||'工厂端'):session.user?.name||'登录 / 注册')+'</em>'+ic('down',15),'','user','aria-label="工厂账户"')
 }
 function render(){
  const route=location.hash.slice(1).split('/')
+ if(!route[0]&&location.pathname==='/space')route[0]='space'
  const deep=['business','quote','review'].includes(route[0])&&/^\d+$/.test(route[1])
  view=deep?'hall':route[0];if(!Object.hasOwn(navs,view))view='hall'
  document.title=navs[view]+' · 接班人';bar()
  if(deep){openJob(route[0],Number(route[1]));return}
+ if(view==='space'&&(demo||operator())){
+  Space.mount({main,dlg,sheet,show,close,fail,go,esc,ic,sel,field,foot,btn,values,toast,
+    hosted:demo,csrf:session.csrf, me:session.user?.name,active:()=>view==='space',
+    sources:async()=>demo?(store.briefs||[]).filter(o=>o.own&&!o.example):(await api('/my/unlocks')).items.filter(o=>o.kind==='rfq'),
+    account:demo?$('#space-account'):null})
+  return
+ }
+ Space.leave()
  if(view==='hall'){
  main.innerHTML='<div class="hero"><h1>生意大厅</h1><p>按商品、采购量和备货要求，挑选适合工厂的生意</p><form class="search" id="search">'+ic('search',21)+'<input aria-label="搜索生意" name="q" type="search" placeholder="搜索生意、商品或目标市场" value="'+esc(query)+'"><button class="act">搜索</button></form></div>'+(demo?'<div class="scope line"><div class="flex">'+[['all','全部生意'],['own','我的询盘'],['example','示例生意']].map(([k,t])=>btn('scope',t+' <span>'+(k==='all'?rows.length:rows.filter(o=>o[k]).length)+'</span>',k,'scopeTab '+(scope===k?'on':''))).join('')+'</div>'+btn('brief',ic('plus',17)+'录入询盘','','act second')+'</div>':'')+'<div id="filters" class="filter"></div><div id="result"></div>'
  listing()
- }else if(!demo&&!operator()&&view!=='ai')main.innerHTML=empty('进入工厂账户','请使用经营者账号查看自己的供货记录。',btn('profile','账户管理'))
+ }else if(!demo&&!operator()&&view!=='ai')main.innerHTML=empty('进入工厂账户','请使用经营者账号管理企业业务和采购商。',btn('profile','账户管理'))
  else if(view==='mine')mine()
  else if(view==='goods')goods()
  else if(view==='messages')messages()
@@ -145,6 +159,7 @@ function present(o){
  <aside class="surface sidebarQ"><div class="line"><h2>合作信息</h2>${btn('bookmark',ic('save',17)+(starred(id)?'已收藏':'收藏'),id,'textbtn')}</div>
  <dl>${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'待协商')}</dd></div>`).join('')}</dl>
  <div class="selected" id="selection">${selection(lines[picked])}</div>
+ ${!o.example&&access&&(o.own||operator())?btn('linkSpace','纳入业务跟进',id,'act second'):''}
  <div class="take">${action}</div>
  <small>${o.example?'示例需求，供体验报价流程。申请只保存在本机。':o.own?'你的询盘仅保存在本机，可导出报价单自行发送。':'申请提交后由发布方确认，请先核实交易条件。'}</small>
  </aside></div>`
@@ -276,7 +291,7 @@ function reviewPage(d){
  <div class="total"><small>货款合计</small><strong>${esc(money(d))}</strong><small>${esc(d.basis)}</small></div>
  ${warnings(issues)}
  ${issues.length?'<label class="ack"><input type="checkbox" id="ack">我已核对差异，将与对方确认</label>':''}
- <p>${o.own?'保存后可在「我的生意」查看并导出报价，由你决定何时发给客户。':demo?'这是一份示例申请，保存后可以查看进展。不会发送给经营者或扣费。':'将把报价和账号邮箱提交给发布方，提交后无法修改。'}</p>
+ <p>${o.own?'保存后可在「报价记录」查看并导出报价，由你决定何时发给客户。':demo?'这是一份示例申请，保存后可以查看进展。不会发送给经营者或扣费。':'将把报价和账号邮箱提交给发布方，提交后无法修改。'}</p>
  <div class="take">${btn('submit',o.own?(appFor(o.id)?'保存新版报价':'保存报价单'):demo?'提交供货方案（示例）':'提交供货方案')}</div>
  ${btn('exportReview','导出 Excel 报价单',o.id,'act second')}</aside></div>`
 }
@@ -324,7 +339,7 @@ function mine(){
  const drafts=Object.entries(store.drafts).filter(([id])=>!appFor(id)).map(([id,d])=>({title:lookup(id)?.title||d.product||'原生意已下架',opportunity_id:+id,status:'draft'}))
  const all=[...apps,...drafts],list=all.filter(a=>!mineTab||a.status===mineTab)
  const filters=['','draft',...(demo?['prepared']:[]),'submitted','accepted','withdrawn','declined'].filter(k=>!k||k==='draft'||k===mineTab||all.some(a=>a.status===k))
- main.innerHTML=title('我的生意',(demo?'':btn('reload','刷新进展','','act second'))+btn('go',ic('hall')+'浏览生意','hall','act second'))+
+ main.innerHTML=title('报价记录',(demo?'':btn('reload','刷新进展','','act second'))+btn('go',ic('hall')+'浏览生意','hall','act second'))+
  '<div class="tabs chips">'+filters.map(k=>btn('mineTab',(labels[k]||'全部')+' '+all.filter(x=>!k||x.status===k).length,k,'pill '+(mineTab===k?'on':''))).join('')+'</div>'+
  (list.length?list.map(a=>{
    const id=a.opportunity_id,o=lookup(id),draft=a.status==='draft',d=draft?store.drafts[id]:store.sent?.[id]
@@ -333,7 +348,7 @@ function mine(){
     <div class="row">
      ${o?.example?`<img src="${cover(o)}" alt="">`:''}
      <div><h3>${esc(a.title)}</h3><div class="muted">${esc([d?.product,o?.own&&d&&!draft?'V'+((store.versions?.[id]?.length||0)+1):'',d&&OfferModel.total(d.price,d.qty)?money(d):'',a.updated_at?date(a.updated_at):''].filter(Boolean).join(' · '))}</div></div>
-     <div class="flex">${draft?btn('dropDraft','删除草稿',id,'textbtn')+btn('resume','继续填写',id):(d?btn('xlsx','导出报价',id,'act second'):'')+btn('record',o?.own?(store.drafts[id]?'跟进与改价':'跟进报价'):a.status==='accepted'?'进入合作空间':'查看申请',id)}</div>
+     <div class="flex">${draft?btn('dropDraft','删除草稿',id,'textbtn')+btn('resume','继续填写',id):(d?btn('xlsx','导出报价',id,'act second'):'')+btn('record',o?.own?(store.drafts[id]?'跟进与改价':'跟进报价'):a.status==='accepted'?'查看供货进展':'查看申请',id)}</div>
     </div>
     <div class="nextstep">${ic('clock',16)} ${esc(currentStage(a))}${aState(id).next?' · '+esc(aState(id).next):''}</div>
    </section>`
@@ -345,7 +360,7 @@ function record(id){
  const follow=own?'记录你与客户的实际沟通。更新跟进不会发出邮件或创建订单。':ok?'可按双方商定的条件推进样品和报价。':waiting?(demo?'示例申请，不会收到真实回复。可记录下一步安排。':'等待经营者确认，期间可以撤回申请。'):a.status==='withdrawn'?'你已撤回这份申请。':'经营者未接受这份申请。'
  const history=store.history?.[id]||[],current=aState(id),older=store.versions?.[id]||[]
  const steps=own?['待自行发送','已自行发送','等待回复','调整报价','准备样品','暂停跟进']:['准备样品','核对报价','确认交期','等待回复']
- show(own?'报价跟进':ok?'合作空间':'供货申请',`<div class="line"><h3>${esc(a.title)}</h3><span class="badge">${sourceTag(id)} · ${labels[a.status]}</span></div>
+ show(own?'报价跟进':ok?'供货进展':'供货申请',`<div class="line"><h3>${esc(a.title)}</h3><span class="badge">${sourceTag(id)} · ${labels[a.status]}</span></div>
  ${promptBox(follow)}
  <details><summary>查看供货方案 ${d?esc(money(d)):''}</summary>${d?summaryTable(d):'<div class="pre">'+esc(a.message)+'</div>'}</details>
  ${own?btn('revise',store.drafts[id]?'继续改价':'在此基础上改价',id,'act second'):''}
@@ -353,7 +368,7 @@ function record(id){
  ${own||ok||waiting?`<form class="stack" id="follow" data-id="${id}"><div class="formgrid"><label>当前事项${sel('phase',steps,current.phase,'当前事项')}</label>${field('next','下次跟进日期',current.next,'','date')}</div><label>跟进记录<textarea maxlength="500" name="note" placeholder="询价反馈、样品进度或下次需要核实的事项"></textarea></label><button class="act">保存跟进</button></form><small>仅保存在本机，日期用于记录，不会自动发送提醒。</small>`:''}
  ${history.map(h=>`<div class="entry"><small>${esc(date(h.at))} · ${esc(h.phase)}${h.next?' · 下次 '+esc(h.next):''}</small><p>${esc(h.note)}</p></div>`).join('')}
  ${!history.length&&current.note?'<p>'+esc(current.note)+'</p>':''}
- ${foot((waiting?btn('withdraw','撤回申请',id,'textbtn'):'')+(d?btn('xlsx','导出报价',id,'act second'):'')+btn('detail','查看生意',id))}`)
+ ${foot(((!demo||own)?btn('linkSpace','纳入业务跟进',id,'act second'):'')+(waiting?btn('withdraw','撤回申请',id,'textbtn'):'')+(d?btn('xlsx','导出报价',id,'act second'):'')+btn('detail','查看生意',id))}`)
  if(view==='messages')messages()
 }
 
@@ -414,7 +429,7 @@ async function click(a,id){
  case 'profile':profile();break
  case 'register':profile(true);break
  case 'logout':await api('/logout','POST');location.reload();break
- case 'preview':show('本机工作区',promptBox('标为示例的生意和采购条件为虚构资料。自录询盘、商品、草稿和跟进记录仅在当前浏览器保存，清除浏览器数据会丢失。')+'<p>在「我的询盘」录入客户需求，生成报价单并导出留存。系统不会对外发送、扣费或代替客户确认。</p>'+foot(btn('close','知道了')));break
+ case 'preview':show('本机工作区',promptBox('标为示例的生意和采购条件为虚构资料。原始自录询盘、商品、报价和本机备注仅在当前浏览器保存。你在「我的生意」主动保存的业务、采购商和跟进记录由企业成员共享。')+'<p>在「我的询盘」录入客户需求，生成报价单并导出留存。系统不会对外发送、扣费或代替客户确认。</p>'+foot(btn('close','知道了')));break
  case 'cat':cat=id;page=1;listing();break
  case 'page':page=+id;listing();scrollTo(0,0);break
  case 'saved':saved=!saved;page=1;listing();break
@@ -422,6 +437,7 @@ async function click(a,id){
  case 'reset':cat=query=country='';saved=false;sort='default';page=1;render();break
  case 'scope':scope=id;cat=query=country='';saved=false;page=1;render();break
  case 'brief':briefForm();break
+ case 'linkSpace':Space.link((demo?'local:':'market:')+id);go('space');break
  case 'detail':navigate('business',id);break
  case 'resume':navigate('quote',id);break
  case 'xlsx':downloadQuote(id);break
@@ -460,7 +476,7 @@ async function click(a,id){
  }}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;b.disabled=true;try{await click(b.dataset.a,b.dataset.id)}catch(err){fail(err)}finally{b.disabled=false}})
 document.addEventListener('submit',async e=>{
- e.preventDefault();const f=e.target,d=values(f)
+ if(e.target.hasAttribute('data-sp-form'))return; e.preventDefault();const f=e.target,d=values(f)
  try{
  switch(f.id){
  case 'search':query=d.q;page=1;listing();break
@@ -479,7 +495,7 @@ document.addEventListener('submit',async e=>{
  }catch(err){fail(err)}
 })
 document.addEventListener('change',e=>{const t=e.target
- if(t.name==='country'||t.name==='sort'){if(t.name==='sort')sort=t.value;else country=t.value;page=1;listing()}
+ if(t.closest('[data-sp-zone]'))return; if(t.name==='country'||t.name==='sort'){if(t.name==='sort')sort=t.value;else country=t.value;page=1;listing()}
  if(t.name==='line')$('#selection').innerHTML=selection(job.lines[t.value])
  if(t.name==='pick'){
   const prev=values($('#offer')),item=sources()[t.value]

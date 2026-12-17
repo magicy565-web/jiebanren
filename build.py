@@ -91,3 +91,8 @@ for f in factory.iterdir():
  if f.is_file() and f.suffix in ('.css','.js','.svg','.webp'):shutil.copy2(f,assets/f.name)
 for f in ('goods.js','ledger.js','sheets.js'):shutil.copy2(P/'site'/f,assets/f)
 put('index.html',src('market/web/factory/factory.html').replace('<!-- PREVIEW -->','<script src="/factory-assets/examples.js"></script>'))
+
+# The release verifier builds the legacy static subset in a temporary directory.
+if (P/'worker/build.py').is_file():
+ from worker.build import build as build_worker
+ build_worker(P)

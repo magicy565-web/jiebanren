@@ -25,6 +25,8 @@ from starlette.responses import JSONResponse, FileResponse
 from starlette.routing import Route
 import uvicorn
 
+from .space import register_space
+
 _context = ContextVar('market_request')
 def ctx(): return _context.get()
 
@@ -249,6 +251,7 @@ def create_app(config=None):
     with closing(sqlite3.connect(settings['DATABASE'])) as con:
         con.execute('PRAGMA journal_mode=WAL')
         con.executescript(SCHEMA)
+        con.executescript((ROOT/"drizzle"/"0000_business_space.sql").read_text(encoding="utf-8"))
         con.commit()
     rate={}
     rate_lock=Lock()
@@ -291,6 +294,16 @@ def create_app(config=None):
             routes.append(Route(path,endpoint,methods=[method],name=fn.__name__))
             return fn
         return decorator
+    def operator(fn):
+        @login_required('operator')
+        @functools.wraps(fn)
+        def allowed(u, **kwargs):
+            if is_moderator(u):
+                return fail('请使用企业账号',403)
+            return fn(u, **kwargs)
+        return allowed
+    register_space(route, operator, db, body, lambda: ctx().request, jsonify, fail)
+
     @route('/','GET')
     def home():return FileResponse(Path(__file__).parent/'web'/'index.html')
     @route('/factory','GET')
@@ -300,7 +313,7 @@ def create_app(config=None):
     def factory_asset(name):
         if name in ('goods.js','ledger.js','sheets.js'):
             return FileResponse(Path(__file__).resolve().parents[1]/'site'/name)
-        if name not in ('factory.js','offer-model.js','factory.css','brand.svg','port.webp'):
+        if name not in ('factory.js','offer-model.js','factory.css','space.js','space.css','brand.svg','port.webp'):
             return fail('资源不存在',404)
         return FileResponse(Path(__file__).parent/'web'/'factory'/name)
     @route('/assets/{name}','GET')

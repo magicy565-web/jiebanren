@@ -10,3 +10,6 @@ node_modules/
 *.key
 /backups/
 /local-data/
+
+/dist/server/
+/dist/.openai/
