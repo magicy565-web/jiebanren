@@ -121,3 +121,29 @@ test('runtime scopes idempotency to the declared action', async () => {
   assert.equal(second.result.operation, 'submit')
   assert.equal(second.reused, false)
 })
+
+test('registry import actions require the owner and their declared permission', async () => {
+  const { app } = compilePuckData({
+    businessId: 'business_001',
+    puckData: {
+      content: [{ type: 'ProductGallery', props: {
+        id: 'gallery',
+        importAction: { $action: 'import_products', context: { source: 'erp', products: [] } },
+      } }],
+      root: { props: {} },
+    },
+  })
+  assert.deepEqual(app.actions[0].authorization, {
+    permissions: ['commerce.products.import'], ownerOnly: true,
+  })
+  const runtime = createBusinessRuntime({
+    app,
+    subject: { spaceId: 'space_001', businessId: 'business_001', role: 'member' },
+    permissions: ['commerce.products.import'],
+    actionHandlers: { 'commerce.products.import': () => ({ ok: true }) },
+  })
+  await assert.rejects(
+    () => runtime.dispatch('gallery:import_products', { idempotencyKey: 'products-import-001' }),
+    error => error instanceof BusinessRuntimeError && error.code === 'FORBIDDEN_ACTION',
+  )
+})

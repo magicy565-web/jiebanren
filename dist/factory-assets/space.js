@@ -1569,7 +1569,7 @@ const Space = (() => {
         <small>${label([agent?.name||'经营团队',business.get(x.business_id)?.name,(task||native)&&(native?x.nativeState:(states[x.status]||x.status))])}</small>
         ${timestamp(x.at)}<b>${E(title)}</b>
         ${detail&&detail!==title?`<p>${E(detail)}</p>`:''}
-        ${native&&x.receipt?.id?`<small>执行回执 ${E(String(x.receipt.id).slice(0,12))}</small>`:''}
+        ${native&&x.receipt?.id?`<small>执行回执 ${E(String(x.receipt.id).slice(0,13))}</small>`:''}
         ${task&&x.status==='needs_owner'?ombLink(data.onboarding,'前往 OpenMausBot 查看'):''}
         ${retry}
       </article>`

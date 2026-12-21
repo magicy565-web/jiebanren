@@ -1092,6 +1092,35 @@ test('only owners see task and approval controls, submissions include member and
   }
 })
 
+test('QuoteBuilder native task status replaces stale approval controls with real progress and receipt',async()=>{
+  const task=randomUUID(),request=randomUUID(),s=workspace()
+  s.native_tasks=[{id:task,status:'needs_approval',runtime:'native',agent_id:'agent-1',business_id:'one',
+    objective:'核对并提交报价申请',context_refs:[`quote_request:${request}`,`quote:${randomUUID()}`],
+    plan:{steps:[{kind:'tool',tool:'quote.submit'}]},result:{reply:'报价申请已准备，等待负责人确认后由原生 Agent 执行。'}}]
+  s.native_receipts=[]
+  s.approvals=[{id:'quote-approval',status:'pending',source:'native',external_key:`native:${task}:0`,
+    native_task_id:task,kind:'quote',agent_id:'agent-1',business_id:'one',title:'确认报价提交',
+    detail:'SKU POOL-001 × 4，请核对供货条件。',proposed_action:'quote.submit quote_request_id='+request}]
+  const t=harness(s)
+  await t.mount();await t.click('officeBusiness','one')
+  assert.match(t.main.html,/等待负责人确认/)
+  assert.match(t.main.html,/data-choice="approve"/)
+  t.api.snapshot.native_tasks[0].status='queued'
+  await t.poll()
+  assert.match(t.main.html,/已排队/)
+  assert.doesNotMatch(t.main.html,/data-choice="approve"/)
+  t.api.snapshot.native_tasks[0].status='running'
+  await t.poll()
+  assert.match(t.main.html,/原生 Agent 处理中/)
+  t.api.snapshot.native_tasks[0].status='completed'
+  t.api.snapshot.approvals[0].status='completed'
+  t.api.snapshot.native_receipts=[{id:'receipt-quote-001',task_id:task,tool:'quote.submit',status:'completed',
+    result:{status:'completed',quote_id:'quote-result-001'},created_at:'2026-01-03T00:00:00Z'}]
+  await t.poll()
+  assert.match(t.main.html,/报价申请已完成，报价编号 quote-result-001/)
+  assert.match(t.main.html,/执行回执 receipt-quote/)
+})
+
 test('revoked membership removes the former organization and stops tracking it',async()=>{
   const s=withRun('configuring')
   const t=harness(s)

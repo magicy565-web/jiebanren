@@ -110,7 +110,9 @@ function normalizeProduct(product, payload, index, operation) {
   const id = boundedText(product.id ?? product.sku, `$.products[${index}].id`, operation, { max: 200 })
   const sku = boundedText(product.sku ?? id, `$.products[${index}].sku`, operation, { max: 200 })
   const name = boundedText(product.name ?? product.title, `$.products[${index}].name`, operation, { max: 240 })
-  const available = integer(product.available ?? product.stock, `$.products[${index}].available`, operation)
+  const availableValue = product.available ?? (product.stock !== undefined && product.reserved !== undefined
+    ? Math.max(Number(product.stock) - Number(product.reserved), 0) : product.stock)
+  const available = integer(availableValue, `$.products[${index}].available`, operation)
   const unit = boundedText(product.unit, `$.products[${index}].unit`, operation, { max: 64 })
   const output = {
     id,
@@ -135,6 +137,16 @@ function normalizeProduct(product, payload, index, operation) {
     currency: boundedText(product.currency ?? payload.currency ?? 'USD', `$.products[${index}].currency`, operation, {
       max: 12,
     }),
+  }
+  // The inventory endpoint exposes warehouse-level quantities and timestamps.
+  // Keep those fields out of catalog.read so its public product model remains
+  // backward compatible, while preserving them for LiveInventory.
+  if (operation === 'inventory.read' && Object.hasOwn(product, 'reserved')) {
+    output.stock = integer(product.stock, `$.products[${index}].stock`, operation)
+    output.reserved = integer(product.reserved, `$.products[${index}].reserved`, operation)
+  }
+  if (operation === 'inventory.read' && (Object.hasOwn(product, 'as_of') || Object.hasOwn(product, 'asOf'))) {
+    output.asOf = integer(product.as_of ?? product.asOf, `$.products[${index}].as_of`, operation, { required: false, minimum: 1 })
   }
   const shippingPerUnit = product.shipping_per_unit_cents ?? product.shippingPerUnitCents
   output.shippingPerUnitCents = shippingPerUnit === undefined
@@ -174,7 +186,7 @@ function normalizeInventory(catalog) {
       sku: product.sku,
       available: product.available,
       warehouse: product.warehouse,
-      asOf: product.asOf ?? catalog.asOf,
+      asOf: Object.hasOwn(product, 'asOf') ? product.asOf : catalog.asOf,
       ...(Object.hasOwn(product, 'stock') ? { stock: product.stock } : {}),
       ...(Object.hasOwn(product, 'reserved') ? { reserved: product.reserved } : {}),
     })),
@@ -258,9 +270,9 @@ export function createBusinessApiClient({
 
   async function request(operation, path, { method = 'GET', body } = {}) {
     const url = urlFor(path)
-    const requestHeaders = { Accept: 'application/json', ...headers }
+    const requestHeaders = { Accept: 'application/json', 'X-JBR-Space': '1', ...headers }
     if (csrfToken) requestHeaders['X-CSRF-Token'] = csrfToken
-    const init = { method, headers: requestHeaders }
+    const init = { method, headers: requestHeaders, credentials: 'same-origin', cache: 'no-store' }
     if (body !== undefined) {
       requestHeaders['Content-Type'] = 'application/json'
       init.body = JSON.stringify(body)

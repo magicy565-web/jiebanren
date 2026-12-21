@@ -199,3 +199,28 @@ test('malformed product responses are rejected before entering the runtime data 
     error => error instanceof BusinessApiError && error.code === 'MALFORMED_RESPONSE',
   )
 })
+
+test('LiveInventory preserves warehouse-level quantity and per-row effective time', async () => {
+  const calls = []
+  const fetchImpl = async (url) => {
+    const parsed = new URL(url, 'https://business.test')
+    if (parsed.pathname === '/api/space') return response({ businesses: [{ id: 'business_001' }] })
+    if (parsed.pathname.endsWith('/inventory')) return response({
+      company: 'Supplier', region: 'US', currency: 'USD', as_of: 1700000000,
+      products: [{ id: 'coping', sku: 'coping', name: 'Pool coping', description: '', unit: 'case',
+        unit_price_cents: 6500, shipping_per_unit_cents: 800, stock: 12, reserved: 3,
+        warehouse: 'Central', moq: 1, lead_days: 7, asset_url: '', currency: 'USD', as_of: 1700000001 },
+        { id: 'future', sku: 'future', name: 'Future item', description: '', unit: 'case',
+          unit_price_cents: 100, shipping_per_unit_cents: 0, stock: 0, reserved: 0,
+          warehouse: '', moq: 1, lead_days: 0, asset_url: '', currency: 'USD', as_of: null }],
+    })
+    return response({ error: 'missing' }, 404)
+  }
+  const client = clientWith(calls, fetchImpl)
+  const inventory = await client.getInventory()
+  assert.deepEqual(inventory.items[0], {
+    id: 'coping', sku: 'coping', available: 9, warehouse: 'Central', asOf: 1700000001,
+    stock: 12, reserved: 3,
+  })
+  assert.equal(inventory.items[1].asOf, null)
+})
