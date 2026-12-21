@@ -40,7 +40,8 @@ const commerceJsonList=value=>{
 function commerceImportHeader(payload,kind){
   assertClean(payload)
   requireThat(payload&&typeof payload==='object'&&!Array.isArray(payload),'导入请求必须是 JSON 对象')
-  const allowed=new Set(['request_id','source','as_of',kind])
+  const allowed=new Set(['request_id','source',kind])
+  if(kind==='inventory')allowed.add('as_of')
   requireThat(Object.keys(payload).every(key=>allowed.has(key)),'导入请求包含不支持的字段')
   const requestId=commerceText(payload.request_id,'request_id',200)
   requireThat(COMMERCE_REQUEST.test(requestId),'导入 request_id 格式无效')
@@ -223,10 +224,11 @@ async function commerceImportProducts(db,scope,payload){
   }
   const result={kind:'products',status:'imported',row_count:normalized.length,created:created.length,updated:updated.length}
   const importId=uuid()
+  const storedResult={...result,import_id:importId}
   writes.push(q(db,`INSERT INTO jbr_commerce_imports
     (id,space_id,business_id,request_id,kind,source,payload_hash,row_count,result_json,created_by,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,importId,scope.member.space_id,scope.business.id,requestId,'products',source,payloadHash,
-    normalized.length,JSON.stringify(result),scope.member.member_id,now,now))
+    normalized.length,JSON.stringify(storedResult),scope.member.member_id,now,now))
   const audit=commerceAuditStatement(scope,'commerce_import_products','commerce_import',importId,
     {business_id:scope.business.id,source,row_count:normalized.length,created:created.length,updated:updated.length},now)
   writes.push(q(db,audit.sql,...audit.params))
@@ -268,10 +270,11 @@ async function commerceImportInventory(db,scope,payload){
   }
   const result={kind:'inventory',status:'imported',row_count:resolved.length,created:created.length,updated:updated.length}
   const importId=uuid()
+  const storedResult={...result,import_id:importId}
   writes.push(q(db,`INSERT INTO jbr_commerce_imports
     (id,space_id,business_id,request_id,kind,source,payload_hash,row_count,result_json,created_by,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,importId,scope.member.space_id,scope.business.id,requestId,'inventory',source,payloadHash,
-    resolved.length,JSON.stringify(result),scope.member.member_id,now,now))
+    resolved.length,JSON.stringify(storedResult),scope.member.member_id,now,now))
   const audit=commerceAuditStatement(scope,'commerce_import_inventory','commerce_import',importId,
     {business_id:scope.business.id,source,row_count:resolved.length,created:created.length,updated:updated.length},now)
   writes.push(q(db,audit.sql,...audit.params))
@@ -344,7 +347,10 @@ async function commerceQuoteSubmit(db,scope,payload){
   const prior=await one(db,`SELECT * FROM jbr_quote_requests WHERE space_id=? AND request_id=?`,scope.member.space_id,requestId)
   if(prior){
     requireThat(prior.payload_hash===payloadHash,'同一 request_id 不可提交不同报价',409)
-    return {id:prior.id,status:prior.status,approval_id:prior.approval_id,quote_id:prior.quote_id,replayed:true}
+    const nativeTask=await one(db,`SELECT id FROM jbr_native_tasks WHERE space_id=? AND approval_id=?`,
+      scope.member.space_id,prior.approval_id)
+    return {id:prior.id,status:prior.status,approval_id:prior.approval_id,quote_id:prior.quote_id,
+      native_task_id:nativeTask?.id||'',replayed:true}
   }
   const quote=await one(db,`SELECT * FROM jbr_quote_tickets WHERE id=? AND space_id=? AND business_id=?`,
     quoteId,scope.member.space_id,scope.business.id)
@@ -439,9 +445,10 @@ async function businessAPI(req,db,url,actor){
     if(operation==='supply')return ok(await commerceSupply(db,scope))
     if(operation.startsWith('quote-requests/')){
       const id=commerceText(operation.slice('quote-requests/'.length),'quote_request_id',200)
-      const row=await one(db,`SELECT r.id,r.quote_id,r.reference,r.status,r.approval_id,r.created_at,r.updated_at,
+      const row=await one(db,`SELECT r.id,r.quote_id,r.reference,r.status,r.approval_id,n.id AS native_task_id,r.created_at,r.updated_at,
         q.sku,q.quantity,q.goods_cents,q.freight_cents,q.total_cents,q.margin_cents,q.expires_at
         FROM jbr_quote_requests r JOIN jbr_quote_tickets q ON q.id=r.quote_id
+        LEFT JOIN jbr_native_tasks n ON n.space_id=r.space_id AND n.approval_id=r.approval_id
         WHERE r.space_id=? AND r.business_id=? AND r.id=?`,scope.member.space_id,scope.business.id,id)
       requireThat(row,'报价申请不存在',404)
       return ok(row)

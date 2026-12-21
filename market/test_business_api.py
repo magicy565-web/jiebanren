@@ -108,24 +108,31 @@ class BusinessApiTests(unittest.TestCase):
         request_data = submitted.json()
         self.assertEqual(request_data['status'], 'pending_approval')
         self.assertTrue(request_data['approval_id'])
+        self.assertTrue(request_data['native_task_id'])
 
         snapshot = self.op.get('/api/space').json()
         approval = next(item for item in snapshot['approvals'] if item['id'] == request_data['approval_id'])
         self.assertEqual(approval['kind'], 'quote')
-        self.assertEqual(approval['source'], 'business_api')
+        self.assertEqual(approval['source'], 'native')
+        self.assertEqual(approval['native_task_id'], request_data['native_task_id'])
+        pending_task = next(item for item in snapshot['native_tasks'] if item['id'] == request_data['native_task_id'])
+        self.assertEqual(pending_task['status'], 'needs_approval')
+        self.assertEqual(pending_task['approval_id'], request_data['approval_id'])
         decision = self.op.post(
             f"/api/space/approvals/{request_data['approval_id']}/decision",
             json={'member': self.member_id, 'request_id': str(uuid.uuid4()),
                   'decision': 'approved', 'note': 'TEST approval'},
         )
         self.assertEqual(decision.status_code, 200, decision.text)
-        self.assertEqual(decision.json()['status'], 'approved')
+        self.assertEqual(decision.json()['status'], 'queued')
+        self.assertEqual(decision.json()['runtime'], 'native')
 
         state = self.op.get(
             f"/api/space/{self.space_id}/quote-requests/{request_data['id']}?business_id={self.business_id}"
         )
         self.assertEqual(state.status_code, 200, state.text)
-        self.assertEqual(state.json()['status'], 'approved')
+        self.assertEqual(state.json()['status'], 'pending_approval')
+        self.assertEqual(state.json()['native_task_id'], request_data['native_task_id'])
 
     def test_scope_and_inventory_shortage_fail_closed(self):
         other = self.f.other
@@ -136,6 +143,64 @@ class BusinessApiTests(unittest.TestCase):
             json={'sku': 'COPING', 'quantity': 48, 'retail_price': 80, 'zip': '33602'},
         )
         self.assertEqual(ticket.status_code, 409)
+
+    def test_owner_imports_products_and_inventory_idempotently(self):
+        product_id = str(uuid.uuid4())
+        product_payload = {
+            'request_id': str(uuid.uuid4()), 'source': 'erp:test',
+            'products': [{
+                'id': product_id, 'sku': 'IMPORTED', 'name': 'Imported product',
+                'description': 'Imported by the commerce API', 'unit': 'case',
+                'unit_price_cents': 7200, 'shipping_per_unit_cents': 900,
+                'currency': 'USD', 'moq': 2, 'lead_days': 12, 'asset_url': '',
+            }],
+        }
+        products = self.op.post(
+            f'/api/space/{self.space_id}/imports/products?business_id={self.business_id}',
+            json=product_payload,
+        )
+        self.assertEqual(products.status_code, 200, products.text)
+        product_result = products.json()
+        self.assertEqual(product_result['created'], 1)
+        self.assertEqual(product_result['updated'], 0)
+        self.assertFalse(product_result.get('replayed', False))
+        self.assertTrue(product_result['import_id'])
+
+        replay = self.op.post(
+            f'/api/space/{self.space_id}/imports/products?business_id={self.business_id}',
+            json=product_payload,
+        )
+        self.assertEqual(replay.status_code, 200, replay.text)
+        self.assertTrue(replay.json()['replayed'])
+        self.assertEqual(replay.json()['import_id'], product_result['import_id'])
+
+        inventory_payload = {
+            'request_id': str(uuid.uuid4()), 'source': 'erp:test', 'as_of': 1700000000,
+            'inventory': [{'sku': 'IMPORTED', 'warehouse': 'Central', 'stock': 32, 'reserved': 4}],
+        }
+        inventory = self.op.post(
+            f'/api/space/{self.space_id}/imports/inventory?business_id={self.business_id}',
+            json=inventory_payload,
+        )
+        self.assertEqual(inventory.status_code, 200, inventory.text)
+        self.assertEqual(inventory.json()['created'], 1)
+        self.assertEqual(inventory.json()['updated'], 0)
+
+        catalog = self.op.get(
+            f'/api/space/{self.space_id}?business_id={self.business_id}'
+        )
+        self.assertEqual(catalog.status_code, 200, catalog.text)
+        imported = next(item for item in catalog.json()['products'] if item['sku'] == 'IMPORTED')
+        self.assertEqual(imported['stock'], 32)
+        self.assertEqual(imported['reserved'], 4)
+        self.assertEqual(imported['available'], 28)
+
+        inventory_view = self.op.get(
+            f'/api/space/{self.space_id}/inventory?business_id={self.business_id}'
+        )
+        self.assertEqual(inventory_view.status_code, 200, inventory_view.text)
+        imported_view = next(item for item in inventory_view.json()['products'] if item['sku'] == 'IMPORTED')
+        self.assertEqual(imported_view['as_of'], 1700000000)
 
 
 if __name__ == '__main__':

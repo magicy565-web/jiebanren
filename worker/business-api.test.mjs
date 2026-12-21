@@ -42,6 +42,28 @@ test('hosted Business API serves scoped commerce data and routes QuoteBuilder ap
   assert.equal(inventory.body.products[0].warehouse,'Central')
   assert.equal(inventory.body.products[0].available,47)
 
+  const importedProduct=await json(await call(
+    `/imports/products?business_id=${encodeURIComponent(business.id)}`,
+    {request_id:id(),source:'erp:test',products:[{
+      id:id(),sku:'IMPORTED',name:'Imported product',description:'API import',unit:'case',
+      unit_price_cents:7200,shipping_per_unit_cents:900,currency:'USD',moq:2,lead_days:12,asset_url:'',
+    }]}))
+  assert.equal(importedProduct.response.status,200,JSON.stringify(importedProduct.body))
+  assert.equal(importedProduct.body.created,1)
+  assert.equal(importedProduct.body.updated,0)
+  assert.equal(importedProduct.body.replayed,undefined)
+  const importedInventory=await json(await call(
+    `/imports/inventory?business_id=${encodeURIComponent(business.id)}`,
+    {request_id:id(),source:'erp:test',as_of:1700000000,
+      inventory:[{sku:'IMPORTED',warehouse:'Central',stock:32,reserved:4}]}))
+  assert.equal(importedInventory.response.status,200,JSON.stringify(importedInventory.body))
+  assert.equal(importedInventory.body.created,1)
+  const importedCatalog=await json(await call(`?business_id=${encodeURIComponent(business.id)}`))
+  const imported=importedCatalog.body.products.find(item=>item.sku==='IMPORTED')
+  assert.equal(imported.stock,32)
+  assert.equal(imported.reserved,4)
+  assert.equal(imported.available,28)
+
   const ticket=await json(await call(
     `/quote-ticket?business_id=${encodeURIComponent(business.id)}`,
     {sku:'COPING',quantity:1,retail_price:80,zip:'33602'}))
@@ -54,18 +76,25 @@ test('hosted Business API serves scoped commerce data and routes QuoteBuilder ap
   assert.equal(submitted.response.status,200,JSON.stringify(submitted.body))
   assert.equal(submitted.body.status,'pending_approval')
   assert.equal(typeof submitted.body.approval_id,'string')
+  assert.equal(typeof submitted.body.native_task_id,'string')
 
   const snapshot=await owner.get()
   const approval=snapshot.approvals.find(item=>item.id===submitted.body.approval_id)
   assert.equal(approval.kind,'quote')
-  assert.equal(approval.source,'business_api')
+  assert.equal(approval.source,'native')
+  assert.equal(approval.native_task_id,submitted.body.native_task_id)
+  const pendingTask=snapshot.native_tasks.find(item=>item.id===submitted.body.native_task_id)
+  assert.equal(pendingTask.status,'needs_approval')
+  assert.equal(pendingTask.approval_id,submitted.body.approval_id)
   const decision=await owner.call(`approvals/${submitted.body.approval_id}/decision`,
     {request_id:id(),decision:'approved',note:'Hosted test approval'})
-  assert.equal(decision.status,'approved')
+  assert.equal(decision.status,'queued')
+  assert.equal(decision.runtime,'native')
 
   const state=await json(await call(
     `/quote-requests/${encodeURIComponent(submitted.body.id)}?business_id=${encodeURIComponent(business.id)}`))
   assert.equal(state.response.status,200)
-  assert.equal(state.body.status,'approved')
+  assert.equal(state.body.status,'pending_approval')
   assert.equal(state.body.approval_id,submitted.body.approval_id)
+  assert.equal(state.body.native_task_id,submitted.body.native_task_id)
 })

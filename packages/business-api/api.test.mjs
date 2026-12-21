@@ -25,6 +25,14 @@ function fixtureFetch(calls) {
         deals: [],
       })
     }
+    if (parsed.pathname === '/api/space/space-token-01/imports/products') {
+      return response({ kind: 'products', status: 'imported', row_count: 1, created: 1, updated: 0,
+        import_id: 'import-products-001' })
+    }
+    if (parsed.pathname === '/api/space/space-token-01/imports/inventory') {
+      return response({ kind: 'inventory', status: 'imported', row_count: 1, created: 1, updated: 0,
+        import_id: 'import-inventory-001' })
+    }
     if (parsed.pathname === '/api/space/space-token-01' || parsed.pathname === '/api/space/space-token-01/inventory') {
       return response({
         company: 'Supplier',
@@ -47,6 +55,7 @@ function fixtureFetch(calls) {
     }
     if (parsed.pathname === '/api/space/space-token-01/checkout') return response({
       id: 'order-001', status: 'pending_approval', approval_id: 'approval-001', quote_id: 'quote-001',
+      native_task_id: 'task-001',
     })
     return response({ error: 'missing' }, 404)
   }
@@ -96,10 +105,38 @@ test('QuoteBuilder handlers call quote preview and submit endpoints with server 
   })
   assert.deepEqual(submitted, {
     id: 'order-001', status: 'pending_approval', approval_id: 'approval-001', quote_id: 'quote-001',
+    native_task_id: 'task-001',
   })
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
     quote_id: 'quote-001', request_id: 'quote-submit-001', reference: 'PO-001', neutral: true, consent: true,
   })
+})
+
+test('Business API client exposes owner-scoped product and inventory imports', async () => {
+  const calls = []
+  const client = clientWith(calls)
+  const products = await client.importProducts({
+    request_id: 'products-import-001', source: 'erp:test',
+    products: [{ sku: 'coping', name: 'Pool coping', unit: 'case', unit_price_cents: 6500 }],
+  })
+  assert.equal(products.import_id, 'import-products-001')
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+    request_id: 'products-import-001', source: 'erp:test',
+    products: [{ sku: 'coping', name: 'Pool coping', unit: 'case', unit_price_cents: 6500 }],
+  })
+  const inventory = await client.importInventory({
+    request_id: 'inventory-import-001', source: 'erp:test', as_of: 1700000000,
+    inventory: [{ sku: 'coping', warehouse: 'Central', stock: 32, reserved: 4 }],
+  })
+  assert.equal(inventory.import_id, 'import-inventory-001')
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+    request_id: 'inventory-import-001', source: 'erp:test', as_of: 1700000000,
+    inventory: [{ sku: 'coping', warehouse: 'Central', stock: 32, reserved: 4 }],
+  })
+  assert.deepEqual(calls.map(call => call.url), [
+    '/api/space', '/api/space/space-token-01/imports/products?business_id=business_001',
+    '/api/space', '/api/space/space-token-01/imports/inventory?business_id=business_001',
+  ])
 })
 
 test('BusinessRuntime dispatch can use the trusted Business API component handlers', async () => {

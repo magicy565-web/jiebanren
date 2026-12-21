@@ -108,7 +108,10 @@ def _owner(member):
 def _import_header(payload, kind, fields):
     if not isinstance(payload, dict):
         raise CommerceError('导入请求必须是 JSON 对象')
-    unknown = set(payload) - {'request_id', 'source', 'as_of', kind}
+    allowed = {'request_id', 'source', kind}
+    if kind == 'inventory':
+        allowed.add('as_of')
+    unknown = set(payload) - allowed
     if unknown:
         raise CommerceError('导入请求包含不支持的字段')
     request_id = _text(payload.get('request_id'), 'request_id', 200)
@@ -199,12 +202,13 @@ def _inventory_import_row(row, default_as_of):
 def _record_import(con, member, business, *, kind, request_id, source, payload_hash,
                    row_count, result, now):
     import_id = str(uuid.uuid4())
+    stored_result = {**result, 'import_id': import_id}
     con.execute("""INSERT INTO jbr_commerce_imports
         (id,space_id,business_id,request_id,kind,source,payload_hash,row_count,result_json,
          created_by,created_at,updated_at)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""", (
             import_id, member['space_id'], business['id'], request_id, kind, source,
-            payload_hash, row_count, json.dumps(result, ensure_ascii=False, separators=(',', ':')),
+            payload_hash, row_count, json.dumps(stored_result, ensure_ascii=False, separators=(',', ':')),
             str(member['member_id']), now, now))
     return import_id
 
@@ -792,6 +796,7 @@ def register_business_api(route, operator, db, body, request, jsonify, fail):
         member, business = _scope(con, user['id'], space_token, business_id_from_query())
         quote_request_id = _text(quote_request_id, 'quote_request_id', 200)
         row = con.execute("""SELECT r.id,r.quote_id,r.reference,r.status,r.approval_id,
+            n.id AS native_task_id,
             r.created_at,r.updated_at,q.sku,q.quantity,q.goods_cents,q.freight_cents,
             q.total_cents,q.margin_cents,q.expires_at
             FROM jbr_quote_requests r JOIN jbr_quote_tickets q ON q.id=r.quote_id

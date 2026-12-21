@@ -99,3 +99,24 @@ test('native gateway exposes email.send only when a provider adapter is injected
   await assert.rejects(tool.run({input:{recipient:'buyer@example.com',subject:'x',body:'authorization: leaked'},
     task:{id:'task-1',idempotencyKey:'request-1'}}),/external_input/)
 })
+
+test('native gateway exposes quote.submit only when a commerce adapter is injected',async t=>{
+  const h=setup(t),page=await h.ready()
+  const agent=page.agents.find(row=>row.ref==='lin')
+  const business=agent.business_ids[0]
+  const space=h.sql('SELECT space_id FROM jbr_members LIMIT 1').first().space_id
+  const defaultGateway=await createNativeGateway({db:h.env.DB,spaceId:space,agentId:agent.id,businessId:business})
+  assert.equal(defaultGateway.tools.some(row=>row.name==='quote.submit'),false)
+  let seen
+  const gateway=await createNativeGateway({db:h.env.DB,spaceId:space,agentId:agent.id,businessId:business,
+    externalAdapters:{quote:{submit:async value=>{seen=value;return {status:'approved',quote_request_id:value.input.quote_request_id}}}}})
+  const tool=gateway.tools.find(row=>row.name==='quote.submit')
+  assert.equal(tool.effect,'external')
+  const requestId=randomUUID()
+  const result=await tool.run({input:{quote_request_id:requestId},task:{id:'task-1'}})
+  assert.equal(result.status,'approved')
+  assert.equal(result.quote_request_id,requestId)
+  assert.equal(seen.input.quote_request_id,requestId)
+  assert.equal(seen.scope.business_id,business)
+  await assert.rejects(tool.run({input:{quote_request_id:requestId,extra:'x'},task:{id:'task-1'}}),/draft_input/)
+})

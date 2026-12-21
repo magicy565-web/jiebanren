@@ -364,6 +364,8 @@ export function createBusinessApiClient({
         ? { approval_id: payload.approval_id.trim() } : {}),
       ...(typeof payload.quote_id === 'string' && payload.quote_id.trim()
         ? { quote_id: payload.quote_id.trim() } : {}),
+      ...(typeof payload.native_task_id === 'string' && payload.native_task_id.trim()
+        ? { native_task_id: payload.native_task_id.trim() } : {}),
       ...(payload.replayed === true ? { replayed: true } : {}),
     }
   }
