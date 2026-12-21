@@ -1244,6 +1244,237 @@ html.jbr-space-app main#main {
   }
 }
 
+/* Business API commerce islands embedded in the existing Space shell. */
+.sp-commerce-panel {
+  --commerce-border: #e3e9e6;
+  --commerce-muted: #6d7d77;
+  --commerce-ink: #183b32;
+  width: min(920px, calc(100vw - 34px));
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--commerce-ink);
+  background: #fff;
+  border: 1px solid var(--commerce-border);
+  border-radius: 18px;
+}
+
+.sp-commerce-panel-head,
+.sp-commerce-section-head,
+.sp-commerce-product-top,
+.sp-commerce-inventory-meta,
+.sp-commerce-notice,
+.sp-commerce-feedback,
+.sp-commerce-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-commerce-panel-head {
+  align-items: flex-start;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--commerce-border);
+}
+
+.sp-commerce-panel-head h2,
+.sp-commerce-section-head h3 {
+  margin: 3px 0 0;
+  color: var(--commerce-ink);
+}
+
+.sp-commerce-panel-head p,
+.sp-commerce-product p,
+.sp-commerce-form-help,
+.sp-commerce-readonly,
+.sp-commerce-empty,
+.sp-commerce-loading {
+  margin: 5px 0 0;
+  color: var(--commerce-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sp-commerce-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #4e7867;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.sp-commerce-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+  overflow-x: auto;
+}
+
+.sp-commerce-tabs .shadcn-button {
+  flex: none;
+  color: var(--commerce-muted);
+  background: #f7faf8;
+  border-color: var(--commerce-border);
+}
+
+.sp-commerce-tabs .shadcn-button.is-active {
+  color: #fff;
+  background: #194735;
+  border-color: #194735;
+}
+
+.sp-commerce-tabs svg,
+.sp-commerce-file svg,
+.sp-commerce-notice svg,
+.sp-commerce-feedback svg,
+.sp-commerce-preview svg {
+  flex: none;
+}
+
+.sp-commerce-section-head {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.sp-commerce-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 11px;
+}
+
+.sp-commerce-product {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--commerce-border);
+  border-radius: 13px;
+  box-shadow: none;
+}
+
+.sp-commerce-product-top {
+  align-items: flex-start;
+}
+
+.sp-commerce-product-top strong {
+  overflow-wrap: anywhere;
+}
+
+.sp-commerce-product dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.sp-commerce-product dt {
+  color: var(--commerce-muted);
+  font-size: 11px;
+}
+
+.sp-commerce-product dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.sp-commerce-inventory-meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: var(--commerce-muted);
+  font-size: 12px;
+}
+
+.sp-commerce-inventory-table {
+  overflow-x: auto;
+  border: 1px solid var(--commerce-border);
+  border-radius: 12px;
+}
+
+.sp-commerce-inventory-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.2fr) minmax(100px, 1fr) minmax(70px, .6fr) minmax(150px, 1fr);
+  gap: 12px;
+  min-width: 570px;
+  padding: 11px 13px;
+  border-top: 1px solid var(--commerce-border);
+  font-size: 13px;
+}
+
+.sp-commerce-inventory-row:first-child { border-top: 0; }
+.sp-commerce-inventory-row.is-head { color: var(--commerce-muted); font-size: 11px; font-weight: 700; background: #f7faf8; }
+.sp-commerce-inventory-row span { min-width: 0; overflow-wrap: anywhere; }
+.sp-commerce-inventory-row small { display: block; margin-top: 3px; color: var(--commerce-muted); font-size: 11px; }
+.sp-commerce-inventory-row .is-available { color: #176b4d; font-weight: 700; }
+.sp-commerce-inventory-row .is-empty { color: #a14d35; font-weight: 700; }
+
+.sp-commerce-import-details {
+  margin-top: 18px;
+  border-top: 1px solid var(--commerce-border);
+}
+
+.sp-commerce-import-details summary {
+  padding: 13px 0 3px;
+  color: #194735;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sp-commerce-import {
+  display: grid;
+  gap: 11px;
+  padding-top: 12px;
+}
+
+.sp-commerce-import label {
+  display: grid;
+  gap: 5px;
+  color: #456159;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sp-commerce-import input,
+.sp-commerce-import textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  color: #183b32;
+  background: #fbfdfc;
+  border: 1px solid #d4e0da;
+  border-radius: 9px;
+  outline: none;
+}
+
+.sp-commerce-import input:focus,
+.sp-commerce-import textarea:focus { border-color: #5c9a7e; box-shadow: 0 0 0 3px rgba(58, 139, 101, .12); }
+.sp-commerce-import textarea { min-height: 100px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+.sp-commerce-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 11px; }
+.sp-commerce-form-help { align-self: end; padding-bottom: 8px; }
+.sp-commerce-file { display: inline-flex !important; grid-template-columns: auto 1fr; align-items: center; width: fit-content; cursor: pointer; }
+.sp-commerce-file input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.sp-commerce-preview { justify-content: flex-start; margin: 0; color: #236b50; font-size: 12px; }
+.sp-commerce-notice { justify-content: flex-start; margin: 14px 0 0; padding: 10px 12px; color: #1d694d; background: #edf8f1; border-radius: 9px; font-size: 12px; }
+.sp-commerce-feedback { justify-content: flex-start; margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 12px; line-height: 1.5; }
+.sp-commerce-feedback.is-error { color: #9a4934; background: #fff3ee; }
+.sp-commerce-feedback.is-success { color: #1d694d; background: #edf8f1; }
+.sp-commerce-submit { justify-self: start; margin-top: 2px; }
+.sp-commerce-spin { animation: sp-commerce-spin .9s linear infinite; }
+@keyframes sp-commerce-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 620px) {
+  .sp-commerce-panel { width: calc(100vw - 20px); padding: 17px 14px; border-radius: 14px; }
+  .sp-commerce-panel-head { gap: 8px; }
+  .sp-commerce-panel-head .shadcn-button { padding-inline: 9px; }
+  .sp-commerce-form-grid { grid-template-columns: 1fr; }
+  .sp-commerce-product dl { gap: 5px; }
+  .sp-commerce-product dd { font-size: 12px; }
+}
+
 /* The onboarding surface is mounted inside the existing business-space shell. */
 .sp-react-chat {
   display: flex;

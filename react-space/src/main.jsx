@@ -41,6 +41,7 @@ import {
   Separator,
 } from "./components/ui.jsx";
 import { AuthForm } from "./components/auth-form.jsx";
+import { CommercePanel } from "./components/commerce.jsx";
 import "./styles.css";
 
 const starterPrompts = [
@@ -1341,6 +1342,7 @@ function OnboardingContextPanel({ model = {} }) {
 const contextRoots = new WeakMap();
 const chatRoots = new WeakMap();
 const replayRoots = new WeakMap();
+const commerceRoots = new WeakMap();
 
 function renderContext(node, model) {
   if (!node) return;
@@ -1372,6 +1374,23 @@ function renderReplay(node, model, callbacks = {}) {
   root.render(<ReplaySurface model={model} onAction={callbacks.onAction} />);
 }
 
+function renderCommerce(node, model) {
+  if (!node) return;
+  let root = commerceRoots.get(node);
+  if (!root) {
+    root = createRoot(node);
+    commerceRoots.set(node, root);
+  }
+  root.render(<CommercePanel model={model} />);
+}
+
+function unmountCommerce(node) {
+  const root = commerceRoots.get(node);
+  if (!root) return;
+  root.unmount();
+  commerceRoots.delete(node);
+}
+
 function mountFullApp() {
   if (window.location.pathname !== "/space") return;
   document.documentElement.classList.add("jbr-space-app");
@@ -1383,6 +1402,6 @@ function mountFullApp() {
 // context pane with React. The complete assistant-ui surface remains available
 // behind an explicit flag while the migration is rolled out incrementally.
 if (typeof window !== "undefined") {
-  window.JBRReactSpace = { renderContext, renderChat, renderReplay, mountFullApp };
+  window.JBRReactSpace = { renderContext, renderChat, renderReplay, renderCommerce, unmountCommerce, mountFullApp };
   if (window.__JBR_REACT_FULL_APP__) mountFullApp();
 }

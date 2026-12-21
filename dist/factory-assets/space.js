@@ -15,7 +15,7 @@ const Space = (() => {
   }
   let host, main, dlg, E, field, sel, ic, account, data, generation=0, pending='', sources=[], formSeq=0
   let mode='business', focus='', archive=false, search='', dueFilter='', phase='', staff='', limit=25, active=false
-  let business, buyer, member, loadId=0, busy=false, pollTimer
+  let business, buyer, member, loadId=0, busy=false, pollTimer, commerceNode=null, commerceDialog=null
   const icon=(k,n=18)=>icons[k]?`<svg aria-hidden="true" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`:ic(k,n)
   const button=(action,title,id='',cls='act second',attrs='')=>`<button type="button" data-sp="${action}" data-key="${E(id)}" class="${cls}" ${attrs}>${title}</button>`
   const primary=(a,name,id='')=>button(a,icon('plus',17)+name,id,'act')
@@ -256,6 +256,7 @@ const Space = (() => {
   const openChat=id=>requestView({kind:'chat',id})
   function showOffice(){
     detachConversation()
+    disposeCommerce()
     host.close()
     stopReplay();approvalChoice=null
     mode='business';reset();screen='office';drawOffice()
@@ -263,6 +264,7 @@ const Space = (() => {
     scheduleRefresh()
   }
   function leave(){
+    disposeCommerce()
     if(active)lastView=saveView()
     mounted=false
     active=false;generation++;formSeq++;loadId++
@@ -280,6 +282,9 @@ const Space = (() => {
       !!host.guest===!data&&!host.hosted&&(!host.actorId||scope==='factory:'+host.actorId)&&
       main.querySelector('[data-sp-form="chat"]')
     ;({main,dlg,esc:E,field,sel,ic,account}=host)
+    if(commerceDialog&&commerceDialog!==dlg)commerceDialog.removeEventListener?.('close',disposeCommerce)
+    commerceDialog=dlg
+    dlg.addEventListener?.('close',disposeCommerce)
     if(alreadyHere&&!queuedView){changed();return}
     if(wasActive&&!host.resumeGoal&&!queuedView)lastView=saveView()
     mounted=false
@@ -469,6 +474,29 @@ const Space = (() => {
   function modal(title,html){
     formSeq++
     host.show(title,`<div class="stack sp-modal" data-sp-zone>${html}</div>`)
+  }
+  function disposeCommerce(){
+    if(commerceNode&&window.JBRReactSpace?.unmountCommerce)window.JBRReactSpace.unmountCommerce(commerceNode)
+    commerceNode=null
+  }
+  function showCommerce(target){
+    if(!target||target.archived)throw Error('请选择一门正在经营的业务。')
+    if(!data?.team?.space_id)throw Error('经营空间标识暂未同步，请刷新后重试。')
+    if(!window.JBRReactSpace?.renderCommerce)throw Error('商品与库存组件暂未加载，请刷新页面。')
+    disposeCommerce()
+    host.show('商品与库存', '<div class="sp-commerce-host" data-sp-commerce></div>')
+    commerceNode=dlg.querySelector?.('[data-sp-commerce]')||null
+    if(!commerceNode)throw Error('商品与库存界面暂未准备好，请刷新页面。')
+    const readWorkbook=typeof Workbook!=='undefined'&&typeof Workbook.read==='function'
+      ?file=>Workbook.read(file):null
+    window.JBRReactSpace.renderCommerce(commerceNode,{
+      spaceToken:data.team.space_id,
+      businessId:target.id,
+      businessName:target.name,
+      role:data.team.role,
+      csrfToken:host.csrf||'',
+      readWorkbook,
+    })
   }
   const txt=(key,title,value,max,placeholder='',required=false)=>field(key,title,value||'',`maxlength="${max}" placeholder="${E(placeholder)}" ${required?'required':''}`)
   const long=(key,title,value='',max=1000,hint='')=>`<label>${title}<textarea name="${key}" rows="3" maxlength="${max}" placeholder="${E(hint)}">${E(value)}</textarea></label>`
@@ -1534,7 +1562,8 @@ const Space = (() => {
       <div class="sp-office-head">
         <div><div class="sp-kicker">${icon('factory',16)} ${E(data.team.name)}</div><h1>经营空间</h1></div>
         <div class="sp-head-actions">${button('reload',icon('refresh'),'','sp-reload','aria-label="刷新业务" title="刷新业务"')}
-          ${ombLink(run)}${button('team',icon('clients',17)+' 企业成员') + button('records','业务档案')}</div>
+          ${ombLink(run)}${button('team',icon('clients',17)+' 企业成员') + button('records','业务档案')}
+          ${(focus||units.length===1)?text('commerce','商品与库存',focus||units[0].id):''}</div>
       </div>
       ${missionCard(run)}
       <section class="sp-businesses" aria-label="经营中的业务">
@@ -1782,6 +1811,11 @@ const Space = (() => {
         break
       }
       case 'office':showOffice();break
+      case 'commerce':{
+        const target=business?.get(id||focus||'')
+        showCommerce(target)
+        break
+      }
       case 'officeBusiness':{
         const restore=keepExpansion()
         focus=focus===id?'':id
