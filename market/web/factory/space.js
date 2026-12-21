@@ -1882,7 +1882,10 @@ const Space = (() => {
         if(!item||item.status!=='pending')throw Error('此审批已变化或已处理，请刷新后再查看。')
         if(!approvalReady(item))throw Error(nativeApproval(item)?'团队尚未就绪，暂时不能处理原生 Agent 审批。':'请先连接 OpenMausBot，再处理审批。')
         const verdict=decision==='approved'?'批准':'驳回'
-        const inline=screen==='replay'
+        // The legacy replay has an inline confirmation. The React replay stays
+        // mounted, so it uses the shared modal and does not lose the form when
+        // the snapshot redraws.
+        const inline=screen==='replay'&&!window.JBRReactSpace?.renderReplay
         const emailAction=nativeApproval(item)&&String(item.proposed_action||'').startsWith('email.send')
         const decisionNote=emailAction
           ?'批准后会通过已配置的邮件服务发送邮件，发送结果会记录并支持安全重试。'
