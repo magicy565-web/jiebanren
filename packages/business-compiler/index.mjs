@@ -246,7 +246,10 @@ export function compilePuckData({
           id: actionId,
           event: action.event,
           apiOperation: action.apiOperation ?? actionContract?.apiOperation ?? action.event,
-          authorization: { permissions: [...action.permissions] },
+          authorization: {
+            permissions: [...(action.permissions?.length ? action.permissions : (actionContract?.permissions ?? []))],
+            ...(actionContract?.ownerOnly ? { ownerOnly: true } : {}),
+          },
           nodeId: id,
           prop: key,
           context: copy(action.context),

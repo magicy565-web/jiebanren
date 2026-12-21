@@ -169,8 +169,14 @@ function normalizeInventory(catalog) {
   return {
     warehouse: catalog.warehouse || (catalog.products.map(product => product.warehouse).find(Boolean) ?? ''),
     asOf: catalog.asOf,
-    items: catalog.products.map(({ id, sku, available, warehouse }) => ({
-      id, sku, available, warehouse, asOf: catalog.asOf,
+    items: catalog.products.map(product => ({
+      id: product.id,
+      sku: product.sku,
+      available: product.available,
+      warehouse: product.warehouse,
+      asOf: product.asOf ?? catalog.asOf,
+      ...(Object.hasOwn(product, 'stock') ? { stock: product.stock } : {}),
+      ...(Object.hasOwn(product, 'reserved') ? { reserved: product.reserved } : {}),
     })),
   }
 }
@@ -442,11 +448,24 @@ export function createBusinessComponentHandlers({ client } = {}) {
     fail('client does not implement QuoteBuilder operations', { code: 'INVALID_CLIENT' })
   }
   getComponentContract('QuoteBuilder')
-  return Object.freeze({
+  const handlers = {
     'quote.preview': ({ context }) => client.previewQuote(context),
     'quote.submit': ({ context, idempotencyKey }) => client.submitQuote({
       ...context,
       request_id: idempotencyKey,
     }),
-  })
+  }
+  if (typeof client.importProducts === 'function') {
+    handlers['commerce.products.import'] = ({ context, idempotencyKey }) => client.importProducts({
+      ...context,
+      request_id: idempotencyKey,
+    })
+  }
+  if (typeof client.importInventory === 'function') {
+    handlers['commerce.inventory.import'] = ({ context, idempotencyKey }) => client.importInventory({
+      ...context,
+      request_id: idempotencyKey,
+    })
+  }
+  return Object.freeze(handlers)
 }

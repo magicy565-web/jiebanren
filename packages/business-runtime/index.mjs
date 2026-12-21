@@ -120,6 +120,9 @@ export function createBusinessRuntime({
   async function dispatch(actionId, { context = {}, idempotencyKey } = {}) {
     const action = app.actions.find(item => item.id === actionId)
     if (!action) throw new BusinessRuntimeError(`unknown action ${actionId}`, 'UNKNOWN_ACTION')
+    if (action.authorization?.ownerOnly && subject.role !== 'owner') {
+      throw new BusinessRuntimeError('this action requires the business owner', 'FORBIDDEN_ACTION')
+    }
     const required = action.authorization?.permissions ?? []
     const missing = required.find(permission => !granted.has(permission))
     if (missing) throw new BusinessRuntimeError(`permission ${missing} is required`, 'FORBIDDEN_ACTION')

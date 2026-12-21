@@ -37,7 +37,14 @@ export const BUSINESS_COMPONENT_CONTRACTS = freeze({
         'available', 'moq', 'leadDays', 'warehouse', 'assetUrl', 'currency',
       ],
     }],
-    actions: [],
+    actions: [{
+      event: 'import_products',
+      apiOperation: 'commerce.products.import',
+      effect: 'write',
+      requiresApproval: false,
+      permissions: ['commerce.products.import'],
+      ownerOnly: true,
+    }],
   },
 
   LiveInventory: {
@@ -54,9 +61,16 @@ export const BUSINESS_COMPONENT_CONTRACTS = freeze({
       operation: 'inventory.read',
       responsePath: '/items',
       effect: 'read',
-      publicFields: ['id', 'sku', 'available', 'warehouse', 'asOf'],
+      publicFields: ['id', 'sku', 'available', 'stock', 'reserved', 'warehouse', 'asOf'],
     }],
-    actions: [],
+    actions: [{
+      event: 'import_inventory',
+      apiOperation: 'commerce.inventory.import',
+      effect: 'write',
+      requiresApproval: false,
+      permissions: ['commerce.inventory.import'],
+      ownerOnly: true,
+    }],
   },
 
   QuoteBuilder: {
