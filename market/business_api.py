@@ -603,9 +603,12 @@ def _quote_submit(con, member, business, payload):
     if prior:
         if prior['payload_hash'] != payload_hash:
             raise CommerceError('同一 request_id 不可提交不同报价', 409)
+        native_task = con.execute('SELECT id FROM jbr_native_tasks WHERE space_id=? AND approval_id=?',
+                                  (member['space_id'], prior['approval_id'])).fetchone()
         return {
             'id': prior['id'], 'status': prior['status'], 'approval_id': prior['approval_id'],
-            'quote_id': prior['quote_id'], 'replayed': True,
+            'quote_id': prior['quote_id'], 'native_task_id': native_task['id'] if native_task else '',
+            'replayed': True,
         }
     quote = con.execute("""SELECT * FROM jbr_quote_tickets
         WHERE id=? AND space_id=? AND business_id=?""", (quote_id, member['space_id'], business['id'])).fetchone()
@@ -792,6 +795,7 @@ def register_business_api(route, operator, db, body, request, jsonify, fail):
             r.created_at,r.updated_at,q.sku,q.quantity,q.goods_cents,q.freight_cents,
             q.total_cents,q.margin_cents,q.expires_at
             FROM jbr_quote_requests r JOIN jbr_quote_tickets q ON q.id=r.quote_id
+            LEFT JOIN jbr_native_tasks n ON n.space_id=r.space_id AND n.approval_id=r.approval_id
             WHERE r.space_id=? AND r.business_id=? AND r.id=?""",
                           (member['space_id'], business['id'], quote_request_id)).fetchone()
         if not row:
