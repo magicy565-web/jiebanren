@@ -43,10 +43,13 @@ set +a
 
 fleet_domain="${OPENMAUSBOT_FLEET_DOMAIN:-${FLEET_DOMAIN:-}}"
 operator="${OPENMAUSBOT_FLEET_OPERATOR:-jiebanren-omb}"
-export FLEET_DOMAIN="$fleet_domain" OPENMAUSBOT_FLEET_OPERATOR="$operator"
+fleet_socket="${OMB_FLEET_SOCKET:-/run/openmausbot/fleet.sock}"
+cli_path="${OMB_CLI_PATH:-}"
+export FLEET_DOMAIN="$fleet_domain" OPENMAUSBOT_FLEET_OPERATOR="$operator" OMB_FLEET_SOCKET="$fleet_socket"
 
 required=(JBR_PROVISIONER_URL JBR_PROVISIONER_TOKEN_FILE JBR_OMB_TOKEN_KEK_FILE
-  OMB_FLEET_SOCKET OMB_CLI_PATH JBR_PROVISIONER_DATA_DIR FASTAI_API_KEY_FILE FASTAI_MODEL)
+  OMB_FLEET_SOCKET JBR_PROVISIONER_DATA_DIR FASTAI_API_KEY_FILE FASTAI_MODEL)
+((install_cli)) || required+=(OMB_CLI_PATH)
 missing=0
 for name in "${required[@]}"; do
   value="${!name:-}"
@@ -78,7 +81,7 @@ if (( ! apply )); then
   echo "Fleet operator $operator"
   echo "Provisioner URL $JBR_PROVISIONER_URL"
   echo "Provisioner data directory $JBR_PROVISIONER_DATA_DIR"
-  echo "OpenMausBot CLI $OMB_CLI_PATH"
+  echo "OpenMausBot CLI ${cli_path:-auto-install}"
   echo 'Fleet initialization will run in dry-run mode.'
   args=(--dry-run)
   ((install_cli)) && args+=(--install-cli)
@@ -99,6 +102,23 @@ bootstrap=(--apply)
 ((install_cli)) && bootstrap+=(--install-cli)
 FLEET_DOMAIN="$fleet_domain" OPENMAUSBOT_FLEET_OPERATOR="$operator" \
   "$root/deploy/bootstrap-fleet.sh" "${bootstrap[@]}"
+
+if [[ -z "$cli_path" || "$cli_path" == *__FILL_*__* ]]; then
+  cli_command="$(command -v openmausbot || true)"
+  if [[ -n "$cli_command" ]]; then
+    cli_path="$(readlink -f "$cli_command" 2>/dev/null || printf '%s' "$cli_command")"
+    if [[ "$cli_path" != *.js ]]; then
+      global_root="$(npm root --global 2>/dev/null || true)"
+      candidate="$global_root/openmausbot/resources/server/openmausbot.js"
+      [[ -f "$candidate" ]] && cli_path="$candidate"
+    fi
+  fi
+fi
+if [[ -z "$cli_path" || "$cli_path" == *__FILL_*__* ]]; then
+  echo 'Could not resolve OMB_CLI_PATH after Fleet CLI installation.' >&2
+  exit 2
+fi
+export OMB_CLI_PATH="$cli_path"
 JBR_PROVISIONER_USER="$operator" "$root/deploy/install-provisioner.sh"
 install -m 0640 -o root -g "$operator" "$env_file" /etc/jiebanren/provisioner.env
 

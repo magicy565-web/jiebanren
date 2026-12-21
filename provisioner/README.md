@@ -142,11 +142,11 @@ pnpm run check:production -- --model-call
 - `JBR_PROVISIONER_URL` 是 Jiebanren 控制平面的 HTTPS 根地址
 - `JBR_PROVISIONER_TOKEN_FILE` 是与市场服务相同的 provisioner token 文件
 - `JBR_OMB_TOKEN_KEK_FILE` 是与控制平面相同的 32 字节 AES 密钥文件
-- `OMB_FLEET_SOCKET` 是 Fleet Agent Unix socket 的绝对路径
-- `OMB_CLI_PATH` 是安装版 `openmausbot.js` 的绝对路径
+- `OMB_FLEET_SOCKET` 是 Fleet Agent Unix socket 的绝对路径。OpenMausBot Fleet 默认使用 `/run/openmausbot/fleet.sock`
+- `OMB_CLI_PATH` 是安装版 `openmausbot.js` 的绝对路径。使用 `--install-cli` 时统一部署脚本会在安装后自动解析它
 - `JBR_PROVISIONER_DATA_DIR` 是连接器的私有数据目录
 - `FASTAI_API_KEY_FILE` 是 FastAIToken API 密钥文件
 - `FASTAI_MODEL` 是该密钥可用的模型标识
 - `FASTAI_BASE_URL` 通常使用 `https://api.fastaitoken.com/v1`
 
-这些值由 `setup-production.sh` 统一读取。只做计划时运行 `--dry-run`，初始化并安装时使用 `--apply`，预检通过后再使用 `--start`。模板仍含有 `__FILL_*__` 时，统一入口只列出缺项并停止，不会调用 `fleet init`、安装 systemd 服务或启动连接器。
+这些值由 `setup-production.sh` 统一读取。只做计划时运行 `--dry-run`，初始化并安装时使用 `--apply`，预检通过后再使用 `--start`。模板仍含有 Fleet 域名、控制平面地址或密钥路径占位项时，统一入口只列出缺项并停止，不会调用 `fleet init`、安装 systemd 服务或启动连接器。使用 `--install-cli` 时可以保留 CLI 路径占位项，脚本会在安装后自动解析路径。
