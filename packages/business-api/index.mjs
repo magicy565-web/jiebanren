@@ -25,6 +25,8 @@ export const BUSINESS_API_ROUTES = Object.freeze({
   quoteSubmit: (token, businessId) => scopedPath(`/api/space/${token}/checkout`, businessId),
   quoteRequest: (token, businessId, quoteRequestId) =>
     scopedPath(`/api/space/${token}/quote-requests/${encodeURIComponent(quoteRequestId)}`, businessId),
+  importProducts: (token, businessId) => scopedPath(`/api/space/${token}/imports/products`, businessId),
+  importInventory: (token, businessId) => scopedPath(`/api/space/${token}/imports/inventory`, businessId),
 })
 
 export class BusinessApiError extends Error {
@@ -376,6 +378,32 @@ export function createBusinessApiClient({
     return clone(payload)
   }
 
+  async function importCommerce(kind, input) {
+    const operation = `commerce.${kind}.import`
+    await getSpaceSnapshot()
+    const token = encodeURIComponent(requireToken(operation))
+    if (!object(input)) fail('import input must be an object', { code: 'INVALID_INPUT', operation })
+    const requestId = boundedText(input.request_id ?? input.requestId, '$.request_id', operation, { max: 200 })
+    if (!REQUEST_ID.test(requestId)) fail('import request_id is invalid', { code: 'INVALID_INPUT', operation })
+    const source = boundedText(input.source, '$.source', operation, { max: 160 })
+    const rows = input[kind]
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > 1000) {
+      fail(`${kind} import rows are invalid`, { code: 'INVALID_INPUT', operation })
+    }
+    const body = { request_id: requestId, source, [kind]: clone(rows) }
+    if (input.as_of !== undefined) body.as_of = input.as_of
+    const payload = await request(operation, route[kind === 'products' ? 'importProducts' : 'importInventory'](token, businessId), {
+      method: 'POST', body,
+    })
+    if (!object(payload) || typeof payload.import_id !== 'string' || !payload.import_id.trim()) {
+      fail('import response is malformed', { code: 'MALFORMED_RESPONSE', operation })
+    }
+    return clone(payload)
+  }
+
+  async function importProducts(input) { return importCommerce('products', input) }
+  async function importInventory(input) { return importCommerce('inventory', input) }
+
   async function loadComponentData() {
     const space = await getSpaceSnapshot()
     const catalog = await fetchCatalog()
@@ -399,6 +427,8 @@ export function createBusinessApiClient({
     previewQuote,
     submitQuote,
     getQuoteRequest,
+    importProducts,
+    importInventory,
     loadComponentData,
   })
 }

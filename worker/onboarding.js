@@ -583,8 +583,8 @@ async function ownerAPI(env,actor,path,data){
   const nativeRetryPath=path.match(/^\/api\/space\/native-tasks\/([a-f0-9-]{36})\/retry$/)
   if(nativeRetryPath)return nativeRetry(db,me,nativeRetryPath[1],data)
   if(parts[3]==='approvals'){
-    const approval=await one(db,'SELECT kind FROM jbr_approvals WHERE space_id=? AND id=?',me.space_id,uuidField(parts[4]))
-    if(!(approval?.kind==='quote'&&approval.external_key?.startsWith('quote:')))
+    const approval=await one(db,'SELECT kind,external_key FROM jbr_approvals WHERE space_id=? AND id=?',me.space_id,uuidField(parts[4]))
+    if(!(approval?.kind==='quote'&&['quote:','native:'].some(prefix=>approval.external_key?.startsWith(prefix))))
       requireThat(isConfigured(env),'平台尚未配置 OpenMausBot',503)
     return ownerCommand(db,me,data,uuidField(parts[4]))
   }
@@ -988,6 +988,21 @@ async function nativeComplete(env,taskId,data){
     proposed_action,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'pending',?,?)`,approvalData.id,task.space_id,task.run_id,
     task.agent_id,task.business_id||null,'native:'+id+':'+approvalData.step,approvalData.kind,approvalData.title,approvalData.detail,
     approvalData.proposed,now,now))
+  const nativeApproval=task.approval_id?await one(db,`SELECT id,kind,external_key FROM jbr_approvals
+    WHERE space_id=? AND id=?`,task.space_id,task.approval_id):null
+  if(nativeApproval?.kind==='quote'&&nativeApproval.external_key.startsWith('native:')&&status==='rejected'){
+    const quoteRequest=await one(db,`SELECT r.id,r.quote_id,r.created_by,m.alias FROM jbr_quote_requests r
+      LEFT JOIN jbr_members m ON m.space_id=r.space_id AND m.id=r.created_by
+      WHERE r.space_id=? AND r.approval_id=?`,task.space_id,task.approval_id)
+    if(quoteRequest)writes.push(
+      q(db,`UPDATE jbr_quote_requests SET status='rejected',updated_at=? WHERE space_id=? AND id=? AND status='pending_approval'`,now,task.space_id,quoteRequest.id),
+      q(db,`UPDATE jbr_quote_tickets SET status='rejected',updated_at=? WHERE id=? AND status='submitted'`,now,quoteRequest.quote_id),
+      q(db,`INSERT INTO jbr_business_audit
+        (id,space_id,actor,actor_alias,action,entity_type,entity_id,metadata_json,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?)`,uuid(),task.space_id,quoteRequest.created_by,quoteRequest.alias||'原生 Agent',
+        'quote_rejected','quote_request',quoteRequest.id,JSON.stringify({quote_id:quoteRequest.quote_id,source:'native_agent'}),now),
+    )
+  }
   if(task.approval_id&&['completed','rejected','failed'].includes(status)){
     const approvalStatus=status==='rejected'?'rejected':status==='completed'?'completed':'approved'
     const decisionNote=status==='failed'
