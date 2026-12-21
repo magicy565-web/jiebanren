@@ -1510,7 +1510,9 @@ const Space = (() => {
   }
   function decisionRows(agents){
     const approvals=records(data.approvals).filter(a=>!focus||!a.business_id||a.business_id===focus)
-    const pending=approvals.filter(a=>a.status==='pending')
+    const quoteProgress=approvals.map(a=>({approval:a,state:quoteApprovalState(a)}))
+    const pending=approvals.filter(a=>a.status==='pending'&&(!nativeApproval(a)||!quoteApprovalState(a)?.task||quoteApprovalState(a).task.status==='needs_approval'))
+    const progress=quoteProgress.filter(({approval,state})=>approval.status==='pending'&&state?.task&&state.task.status!=='needs_approval')
     const decided=approvals.filter(a=>a.status!=='pending')
     const context=a=>label([agents.get(a.agent_id)?.name,business.get(a.business_id)?.name])
     const choices=pending.map(a=>`<article class="sp-approval">
@@ -1520,20 +1522,28 @@ const Space = (() => {
         ${button('approval','批准',a.id,'act second','data-choice="approve"')}
         ${button('approval','驳回',a.id,'textbtn','data-choice="reject"')}</div>`:`<small>${isOwner()?(nativeApproval(a)?'团队尚未就绪':'连接恢复后可以审批'):'由企业负责人处理'}</small>`}
     </article>`).join('')
+    const progressRows=progress.map(({approval:a,state})=>`<article class="sp-approval is-progress">
+      <b>${E(a.title)}</b><small>${context(a)} · 原生 Agent · ${E(state.label)}</small><p>${E(state.detail)}</p>
+      ${state.receipt?.id?`<small>执行回执 ${E(String(state.receipt.id).slice(0,12))}</small>`:''}
+    </article>`).join('')
     const status={approved:'已批准',rejected:'已驳回',completed:'已处理'}
     const history=decided.map(a=>`<article class="sp-approval">
-      <b>${E(a.title)}</b><small>${context(a)} · ${E(status[a.status]||a.status)}</small>
-      ${a.decision_note?`<p>${E(a.decision_note)}</p>`:''}${timestamp(a.updated_at)}
+      <b>${E(a.title)}</b><small>${context(a)} · ${E(quoteApprovalState(a)?.label||status[a.status]||a.status)}</small>
+      ${a.decision_note?`<p>${E(a.decision_note)}</p>`:''}${quoteApprovalState(a)?.detail?`<p>${E(quoteApprovalState(a).detail)}</p>`:''}${timestamp(a.updated_at)}
     </article>`).join('')
-    return (choices||'<p class="sp-empty">暂时没有需要确认的事项。</p>')+
+    return (choices||'<p class="sp-empty">暂时没有需要确认的事项。</p>')+progressRows+
       (history?`<details data-disclosure="decisions"><summary>查看已处理事项 ${icon('down',15)}</summary>${history}</details>`:'')
   }
   function workHistory(agents){
     // Show each command's current status and its actual reply, even if a snapshot
     // also includes the same command in the combined activity feed.
     const commands=records(data.commands).map(c=>({...c,kind:'task',at:c.updated_at||c.created_at}))
-    const nativeTasks=records(data.native_tasks).map(t=>({...t,kind:'native',at:t.updated_at||t.created_at,
-      title:t.objective,detail:t.result?.reply||t.error||''}))
+    const nativeTasks=records(data.native_tasks).map(t=>{
+      const approval=nativeApprovalForTask(t.id),state=quoteApprovalState(approval,t)
+      return {...t,kind:'native',at:t.updated_at||t.created_at,title:t.objective,
+        detail:state?.detail||t.result?.reply||t.error||'',nativeState:state?.label||nativeStateLabel(t,approval),
+        receipt:state?.receipt}
+    })
     const activity=records(data.activity).filter(x=>x.type!=='command').map(x=>({...x,at:x.created_at}))
     const feed=[...commands,...nativeTasks,...activity].filter(x=>!focus||!x.business_id||x.business_id===focus)
       .sort((a,b)=>String(b.at).localeCompare(String(a.at)))
@@ -1548,9 +1558,10 @@ const Space = (() => {
       const retry=native&&x.status==='failed'&&isOwner()&&approval?.status==='approved'
         ?button('nativeRetry','重试外部动作',x.id,'act second'):''
       return `<article class="sp-worklog">
-        <small>${label([agent?.name||'经营团队',business.get(x.business_id)?.name,(task||native)&&(states[x.status]||x.status)])}</small>
+        <small>${label([agent?.name||'经营团队',business.get(x.business_id)?.name,(task||native)&&(native?x.nativeState:(states[x.status]||x.status))])}</small>
         ${timestamp(x.at)}<b>${E(title)}</b>
         ${detail&&detail!==title?`<p>${E(detail)}</p>`:''}
+        ${native&&x.receipt?.id?`<small>执行回执 ${E(String(x.receipt.id).slice(0,12))}</small>`:''}
         ${task&&x.status==='needs_owner'?ombLink(data.onboarding,'前往 OpenMausBot 查看'):''}
         ${retry}
       </article>`
