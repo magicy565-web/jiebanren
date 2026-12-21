@@ -789,14 +789,20 @@ const Space = (() => {
       }
       return {kind:'system',key,title:ev.title||eventType(ev),text:ev.detail&&ev.detail!==ev.title?ev.detail:ev.title}
     })
-    const approvals=records(data.approvals).map(item=>({kind:'approval',id:item.id,title:item.title,detail:item.detail,proposedAction:item.proposed_action,status:item.status,statusLabel:item.status==='pending'?'等待你决定':({approved:'已批准',rejected:'已驳回'}[item.status]||'已处理'),pending:item.status==='pending'&&isOwner()&&approvalReady(item),note:item.decision_note}))
+    const approvals=records(data.approvals).map(item=>{
+      const state=quoteApprovalState(item)
+      const actionable=item.status==='pending'&&(!state?.task||state.task.status==='needs_approval')
+      return {kind:'approval',id:item.id,title:item.title,detail:state?.detail||item.detail,proposedAction:item.proposed_action,
+        status:item.status,statusLabel:state?.label||(item.status==='pending'?'等待你决定':({approved:'已批准',rejected:'已驳回'}[item.status]||'已处理')),
+        pending:actionable&&isOwner()&&approvalReady(item),note:item.decision_note}
+    })
     return {events:eventModels,approvals}
   }
   function mountReactReplay(run,events){
     const target=main.querySelector('[data-jbr-react-replay]')
     if(!target||!window.JBRReactSpace?.renderReplay)return
     window.JBRReactSpace.renderReplay(target,reactReplayModel(run,events),{onAction:(action,id,value)=>{
-      if(action==='approval')return act('approval',id,{dataset:{choice:value}})
+      if(action==='approval')return act('approval',id,{dataset:{choice:value==='approved'?'approve':'reject'}})
       return act(action,id,{dataset:{}})
     }})
     const fallback=target.nextElementSibling
@@ -1352,13 +1358,15 @@ const Space = (() => {
     }
     for(const a of records(data.approvals)){
       const owner=agents.get(a.agent_id)
-      const pending=a.status==='pending'
-      const verdict={approved:'已批准',rejected:'已驳回'}[a.status]||'已处理'
+      const state=quoteApprovalState(a)
+      const actionable=a.status==='pending'&&(!state?.task||state.task.status==='needs_approval')
+      const pending=a.status==='pending'&&actionable
+      const verdict=state?.label||({approved:'已批准',rejected:'已驳回'}[a.status]||'已处理')
       const controls=pending&&isOwner()&&online(data.onboarding)?
         actions(button('approval','批准',a.id,'act second','data-choice="approve"')+button('approval','驳回',a.id,'textbtn','data-choice="reject"')):''
       const decision=pending&&approvalChoice?.id===a.id?approvalChoice.html:controls
       items.push([a.updated_at||a.created_at,()=>message('approval-'+a.id+'-'+a.status,'agent',
-        card('gate','decision',a.title,`<p>${E(a.detail)}</p>${a.proposed_action?`<p>拟执行的事项 · ${E(a.proposed_action)}</p>`:''}
+        card('gate','decision',a.title,`<p>${E(state?.detail||a.detail)}</p>${a.proposed_action?`<p>拟执行的事项 · ${E(a.proposed_action)}</p>`:''}
           ${a.decision_note?`<p>${E(a.decision_note)}</p>`:''}${decision}`,pending?'等待你决定':verdict),
         {name:owner?.name||'经营团队',role:owner?.title,when:a.updated_at||a.created_at})])
     }
