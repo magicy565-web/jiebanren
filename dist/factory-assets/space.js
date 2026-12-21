@@ -1130,6 +1130,40 @@ const Space = (() => {
   const nativeApproval=approval=>approval?.source==='native'||String(approval?.external_key||'').startsWith('native:')
   const nativeTaskId=approval=>approval?.native_task_id||String(approval?.external_key||'').match(/^native:([a-f0-9-]{36}):/)?.[1]||''
   const nativeApprovalForTask=taskId=>records(data?.approvals).find(approval=>nativeApproval(approval)&&nativeTaskId(approval)===taskId)
+  const nativeTaskForApproval=approval=>records(data?.native_tasks).find(task=>nativeTaskId(approval)===task.id)
+  const nativeReceiptForTask=taskId=>records(data?.native_receipts).filter(receipt=>receipt.task_id===taskId)
+    .sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]
+  const quoteNativeTask=task=>task?.runtime==='native'&&(
+    records(task.context_refs).some(ref=>String(ref).startsWith('quote_request:'))||
+    task.result?.approval?.kind==='quote'||
+    records(task.plan?.steps).some(step=>step?.tool==='quote.submit'))
+  const quoteReference=task=>records(task?.context_refs).find(ref=>String(ref).startsWith('quote_request:'))?.slice('quote_request:'.length)||''
+  const nativeStateLabel=(task,approval)=>{
+    if(!task)return '等待任务同步'
+    if(task.status==='needs_approval')return '等待负责人确认'
+    if(task.status==='queued')return approval?.status==='approved'?'已批准，等待原生 Agent 执行':'已排队'
+    if(['leased','running'].includes(task.status))return '原生 Agent 处理中'
+    if(task.status==='completed')return '已完成'
+    if(task.status==='rejected')return '已驳回'
+    if(task.status==='failed')return '执行失败，可重试'
+    return task.status||'状态未知'
+  }
+  const nativeTaskDetail=(task,approval,receipt)=>{
+    if(!task)return approval?.detail||'原生 Agent 任务尚未同步。'
+    if(task.status==='needs_approval')return approval?.detail||task.result?.reply||'等待负责人确认后执行。'
+    if(task.status==='queued')return approval?.status==='approved'?'负责人已批准，任务正在排队。':'任务已排队。'
+    if(['leased','running'].includes(task.status))return '原生 Agent 已领取任务，正在处理报价申请。'
+    if(task.status==='completed')return receipt?.result?.quote_id
+      ?`报价申请已完成，报价编号 ${receipt.result.quote_id}。`
+      :'原生 Agent 已完成报价申请。'
+    if(task.status==='rejected')return '负责人已驳回这次报价申请。'
+    if(task.status==='failed')return task.error||'报价申请执行失败，审批记录仍保留。'
+    return task.result?.reply||task.error||'报价任务状态待同步。'
+  }
+  const quoteApprovalState=(approval,task=nativeTaskForApproval(approval))=>{
+    if(!nativeApproval(approval)||!quoteNativeTask(task))return null
+    return {task,receipt:nativeReceiptForTask(task?.id),label:nativeStateLabel(task,approval),detail:nativeTaskDetail(task,approval,nativeReceiptForTask(task?.id))}
+  }
   const approvalReady=()=>online(data?.onboarding)
   function statusLabel(run){
     if(needsRepair(run))return '请重新连接 OpenMausBot'
@@ -1476,7 +1510,9 @@ const Space = (() => {
   }
   function decisionRows(agents){
     const approvals=records(data.approvals).filter(a=>!focus||!a.business_id||a.business_id===focus)
-    const pending=approvals.filter(a=>a.status==='pending')
+    const quoteProgress=approvals.map(a=>({approval:a,state:quoteApprovalState(a)}))
+    const pending=approvals.filter(a=>a.status==='pending'&&(!nativeApproval(a)||!quoteApprovalState(a)?.task||quoteApprovalState(a).task.status==='needs_approval'))
+    const progress=quoteProgress.filter(({approval,state})=>approval.status==='pending'&&state?.task&&state.task.status!=='needs_approval')
     const decided=approvals.filter(a=>a.status!=='pending')
     const context=a=>label([agents.get(a.agent_id)?.name,business.get(a.business_id)?.name])
     const choices=pending.map(a=>`<article class="sp-approval">
@@ -1486,20 +1522,28 @@ const Space = (() => {
         ${button('approval','批准',a.id,'act second','data-choice="approve"')}
         ${button('approval','驳回',a.id,'textbtn','data-choice="reject"')}</div>`:`<small>${isOwner()?(nativeApproval(a)?'团队尚未就绪':'连接恢复后可以审批'):'由企业负责人处理'}</small>`}
     </article>`).join('')
+    const progressRows=progress.map(({approval:a,state})=>`<article class="sp-approval is-progress">
+      <b>${E(a.title)}</b><small>${context(a)} · 原生 Agent · ${E(state.label)}</small><p>${E(state.detail)}</p>
+      ${state.receipt?.id?`<small>执行回执 ${E(String(state.receipt.id).slice(0,12))}</small>`:''}
+    </article>`).join('')
     const status={approved:'已批准',rejected:'已驳回',completed:'已处理'}
     const history=decided.map(a=>`<article class="sp-approval">
-      <b>${E(a.title)}</b><small>${context(a)} · ${E(status[a.status]||a.status)}</small>
-      ${a.decision_note?`<p>${E(a.decision_note)}</p>`:''}${timestamp(a.updated_at)}
+      <b>${E(a.title)}</b><small>${context(a)} · ${E(quoteApprovalState(a)?.label||status[a.status]||a.status)}</small>
+      ${a.decision_note?`<p>${E(a.decision_note)}</p>`:''}${quoteApprovalState(a)?.detail?`<p>${E(quoteApprovalState(a).detail)}</p>`:''}${timestamp(a.updated_at)}
     </article>`).join('')
-    return (choices||'<p class="sp-empty">暂时没有需要确认的事项。</p>')+
+    return (choices||'<p class="sp-empty">暂时没有需要确认的事项。</p>')+progressRows+
       (history?`<details data-disclosure="decisions"><summary>查看已处理事项 ${icon('down',15)}</summary>${history}</details>`:'')
   }
   function workHistory(agents){
     // Show each command's current status and its actual reply, even if a snapshot
     // also includes the same command in the combined activity feed.
     const commands=records(data.commands).map(c=>({...c,kind:'task',at:c.updated_at||c.created_at}))
-    const nativeTasks=records(data.native_tasks).map(t=>({...t,kind:'native',at:t.updated_at||t.created_at,
-      title:t.objective,detail:t.result?.reply||t.error||''}))
+    const nativeTasks=records(data.native_tasks).map(t=>{
+      const approval=nativeApprovalForTask(t.id),state=quoteApprovalState(approval,t)
+      return {...t,kind:'native',at:t.updated_at||t.created_at,title:t.objective,
+        detail:state?.detail||t.result?.reply||t.error||'',nativeState:state?.label||nativeStateLabel(t,approval),
+        receipt:state?.receipt}
+    })
     const activity=records(data.activity).filter(x=>x.type!=='command').map(x=>({...x,at:x.created_at}))
     const feed=[...commands,...nativeTasks,...activity].filter(x=>!focus||!x.business_id||x.business_id===focus)
       .sort((a,b)=>String(b.at).localeCompare(String(a.at)))
@@ -1514,9 +1558,10 @@ const Space = (() => {
       const retry=native&&x.status==='failed'&&isOwner()&&approval?.status==='approved'
         ?button('nativeRetry','重试外部动作',x.id,'act second'):''
       return `<article class="sp-worklog">
-        <small>${label([agent?.name||'经营团队',business.get(x.business_id)?.name,(task||native)&&(states[x.status]||x.status)])}</small>
+        <small>${label([agent?.name||'经营团队',business.get(x.business_id)?.name,(task||native)&&(native?x.nativeState:(states[x.status]||x.status))])}</small>
         ${timestamp(x.at)}<b>${E(title)}</b>
         ${detail&&detail!==title?`<p>${E(detail)}</p>`:''}
+        ${native&&x.receipt?.id?`<small>执行回执 ${E(String(x.receipt.id).slice(0,12))}</small>`:''}
         ${task&&x.status==='needs_owner'?ombLink(data.onboarding,'前往 OpenMausBot 查看'):''}
         ${retry}
       </article>`
