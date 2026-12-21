@@ -13,19 +13,43 @@ const facts=pairs=>'<div class="facts">'+pairs.map(([k,v])=>'<div><small>'+k+'</
 const promptBox=t=>'<div class="hint">'+esc(t)+'</div>',foot=t=>'<div class="actions">'+t+'</div>'
 const empty=(head,note,cta='',ico='mine')=>'<div class="box empty"><div class="avatar">'+ic(ico,25)+'</div><h3>'+head+'</h3><div>'+note+'</div>'+cta+'</div>'
 const date=d=>new Date(d).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})
-let scope='all',view='hall',session={},rows=[],apps=[],store,key,query='',cat='',country='',sort='default',saved=false,mineTab='',page=1,job=null,upload=null,timer,reqNo=0
+let scope='all',view='hall',session={},rows=[],apps=[],store,key,query='',cat='',country='',sort='default',saved=false,mineTab='',page=1,job=null,upload=null,timer,reqNo=0,hallTab='rfq',crowdProjects=[]
+const marketAiAvailable=()=>session.market_ai_available??false
 function local(){
  key=demo?'jbr.factory.sandbox.2':'jbr.factory.user.'+(session.user?.id||'guest')
- store=JSON.parse(localStorage.getItem(key)||'null')||{saved:[],drafts:{},read:[],applications:[],profile:'',templates:[]}
+ let raw=null
+ try{raw=localStorage.getItem(key)}catch{}
+ store=JSON.parse(raw||'null')||{saved:[],drafts:{},read:[],applications:[],profile:'',templates:[]}
  if(demo)apps=store.applications
 }
 function persist(){localStorage.setItem(key,JSON.stringify(store))}
 function toast(t){const el=$('#notice');el.hidden=false;el.textContent=t;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3500)}
 function fail(e){const l=dlg.open?$('#problem'):null;if(l){l.textContent=e.message;l.scrollIntoView({block:'center'})}else toast(e.message)}
 function show(title,html){sheet.innerHTML='<div class="line modalhead"><h2 id="dialogTitle">'+esc(title)+'</h2>'+btn('close',ic('close'),'', 'close','aria-label="关闭"')+'</div><div id="problem" role="alert" class="error"></div><div class="modalbody stack">'+html+'</div>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function close(){dlg.close()}
+function close(){
+ const password=sheet.querySelector('#auth [name="password"]')
+ if(password)password.value=''
+ dlg.close()
+}
 function go(target){close();if(location.hash==='#'+target)render();else location.hash=target}
 const operator=()=>session.user?.role==='operator'&&!session.user.moderator
+function clearAccount(){
+ Space.clearChats?.()
+ Space.leave()
+ close()
+ sheet.replaceChildren()
+ main.replaceChildren()
+ $('#account').replaceChildren()
+ location.reload()
+}
+// Never put account names, goals, or credentials on the multi-tab notification.
+let sessionChannel
+if(!demo){
+ try{
+   sessionChannel=new BroadcastChannel('jbr.factory.session')
+   sessionChannel.onmessage=event=>{if(event.data==='changed')clearAccount()}
+ }catch{}
+}
 const lookup=id=>rows.find(r=>r.id===+id)
 const appFor=id=>apps.find(a=>a.opportunity_id===+id)
 const starred=id=>store.saved.includes(+id)
@@ -38,7 +62,7 @@ async function api(path,method='GET',body={}){
  const r=await fetch('/api'+path,opt);if(!r.headers.get('content-type')?.includes('application/json'))throw Error('市场服务暂不可用')
  const data=await r.json();if(!r.ok)throw Error(data.error||'暂时无法完成操作');return data
 }
-async function load(){
+async function load(resumeGoal=''){
  let seq=++reqNo
  if(demo)rows=[...(store.briefs||[]),...window.FACTORY_EXAMPLES]
  else{
@@ -48,28 +72,97 @@ async function load(){
  if(seq!==reqNo)return
  rows=Array.from(new Map(found.map(r=>[r.id,r])).values());apps=list
  }
- render()
+ render(resumeGoal)
 }
+Object.assign(paths,{
+ rail:'M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM9 4v16',
+ pencil:'M11 4H5a2 2 0 00-2 2v13a2 2 0 002 2h13a2 2 0 002-2v-6 M17 3a2.1 2.1 0 013 3L10 16l-4 1 1-4z',
+ bubble:'M21 11.6a8.6 8.6 0 01-9 8.5 10 10 0 01-4.1-.9L3 20.5l1.5-4.6A8.5 8.5 0 013 11.6a9 8.5 0 0118 0Z',
+ magnify:'M17 10a7 7 0 11-14 0 7 7 0 1114 0M15 15l6 6',
+ stars:'M9.5 4.5q0 7-7 7 7 0 7 7 0-7 7-7-7 0-7-7zM18 2v6m-3-3h6m-3 10v6m-3-3h6'
+})
+const rail=$('#sideRail'),narrow=matchMedia('(max-width: 860px)')
+let collapsed=false
+try{collapsed=localStorage.getItem('jbr.rail.collapsed')==='yes'}catch{}
+function railMode(open=false){
+ const drawer=narrow.matches
+ const visible=drawer?open:!collapsed
+ document.body.classList.toggle('is-folded',!drawer&&!visible)
+ document.body.classList.toggle('is-drawer',drawer&&visible)
+ rail.inert=!visible
+ $('.jbr-stage').inert=drawer&&visible
+ $('#railShade').hidden=!drawer||!visible
+ document.querySelectorAll('[data-a="railToggle"]').forEach(b=>{
+   b.innerHTML=ic('rail',20)
+   b.setAttribute('aria-expanded',String(visible))
+ })
+}
+function closeDrawer(){
+ if(document.body.classList.contains('is-drawer')){
+   railMode()
+   $('.jbr-topline .jbr-icon').focus({preventScroll:true})
+ }
+}
+narrow.addEventListener('change',()=>railMode())
+railMode()
+function renderChatSidebar(){
+ const all=Space.currentChats?.()||[]
+ const parent=$('#chatList')
+ const list=all.map(item=>btn('openChat',ic('bubble',16)+'<span>'+esc(item.title)+'</span>',item.id,
+   'jbr-item'+(view==='space'&&item.active?' active':''),'title="'+esc(item.title)+'"')).join('')
+ parent.innerHTML=list||'<div class="jbr-zero">开始对话后，可以在这里接着聊。</div>'
+}
+function searchChats(){
+ show('搜索对话','<div class="jbr-lookup">'+ic('magnify',20)+'<input type="search" aria-label="搜索对话" placeholder="搜索标题或聊天内容" autocomplete="off"></div><div class="jbr-found" id="foundChats"></div>')
+ const input=$('.jbr-lookup input')
+ const filter=()=>{
+   const results=Space.currentChats?.(input.value.trim())||[]
+   $('#foundChats').innerHTML=results.map(c=>btn('openChat',ic('bubble',17)+'<span>'+esc(c.title)+'</span>',c.id,'jbr-item')).join('')||
+     '<div class="jbr-zero">'+(input.value?'没有匹配的对话':'还没有对话')+'</div>'
+ }
+ input.addEventListener('input',filter)
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('#foundChats button')?.click()})
+ filter();input.focus()
+}
+document.addEventListener('keydown',e=>{
+ if(dlg.open||e.isComposing)return
+ if(e.key==='Escape'){closeDrawer();return}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();closeDrawer();searchChats()}
+})
+rail.addEventListener('click',e=>{if(e.target.closest('a,button')&&!e.target.closest('[data-a="railToggle"]'))closeDrawer()})
 function bar(){
  const n=apps.filter(unread).length
- $('nav').innerHTML=Object.entries(navs).filter(([k])=>k!=='messages').map(([k,v])=>btn('go',ic(k)+v+(k==='messages'&&n?'<i>'+n+'</i>':''),k,k===view?'on':'',k===view?'aria-current="page"':'')).join('')
+ $('#chatTools').innerHTML=btn('newChat',ic('pencil',19)+'<span>新对话</span>','','jbr-item jbr-new')+
+   btn('searchChats',ic('magnify',19)+'<span>搜索对话</span><kbd>Ctrl K</kbd>','','jbr-item')
+ const pages=[['space','经营空间'],['hall','生意大厅'],['mine','报价记录'],['goods','我的供货'],['ai','接班人 AI']]
+ $('nav').innerHTML='<div class="jbr-category">业务</div>'+pages.map(([k,v])=>btn(k==='space'?'officePage':'go',ic(k,19)+'<span>'+v+'</span>',k,
+   'jbr-item'+(k===view?' active':''),k===view?'aria-current="page"':'')).join('')
+ $('#roomTitle').innerHTML=view==='space'?'<span class="jbr-live-icon">'+ic('stars',19)+'</span>OpenMausBot':esc(navs[view])
+ $('#roomActions').innerHTML=btn('newChat',ic('pencil',19),'','jbr-icon','aria-label="新对话" title="新对话"')
+ renderChatSidebar()
  const inbox=btn('go',ic('messages',21)+(n?'<i>'+n+'</i>':''),'messages','inbox','aria-label="消息'+(n?'，'+n+' 条未读':'')+'"')
  if(view==='space'&&demo){
-  $('#account').innerHTML=inbox+'<div id="space-account"></div>'
+  $('#account').innerHTML='<div id="space-account"></div>'+inbox
   return
  }
- $('#account').innerHTML=inbox+(demo?btn('preview','本机资料','','test'):operator()?'<span class="test">'+Number(session.user.credits)+' 测试积分</span>':'')+btn('profile','<span>'+ic('factory')+'</span><em>'+esc(demo?(store.profile||'工厂端'):session.user?.name||'登录 / 注册')+'</em>'+ic('down',15),'','user','aria-label="工厂账户"')
+ const guest=!demo&&!session.user
+ const accountName=demo?(store.profile||'工厂端'):guest?'登录 / 注册':session.user.name
+ const description=guest?'登录或注册工厂账户':'工厂账户，'+accountName
+ $('#account').innerHTML=btn('profile','<span>'+ic('factory')+'</span><em>'+esc(accountName)+'</em>'+ic('down',15),'',guest?'user sp-signin-btn':'user','aria-label="'+esc(description)+'"')+inbox+
+   (demo?btn('preview','本机资料','','test'):operator()?'<span class="test">'+Number(session.user.credits)+' 测试积分</span>':'')
 }
-function render(){
+function render(resumeGoal=''){
  const route=location.hash.slice(1).split('/')
  if(!route[0]&&location.pathname==='/space')route[0]='space'
  const deep=['business','quote','review'].includes(route[0])&&/^\d+$/.test(route[1])
  view=deep?'hall':route[0];if(!Object.hasOwn(navs,view))view='hall'
  document.title=navs[view]+' · 接班人';bar()
- if(deep){openJob(route[0],Number(route[1]));return}
- if(view==='space'&&(demo||operator())){
+ if(deep){Space.leave();openJob(route[0],Number(route[1]));return}
+ if(view==='space'&&(demo||operator()||!session.user)){
   Space.mount({main,dlg,sheet,show,close,fail,go,esc,ic,sel,field,foot,btn,values,toast,
-    hosted:demo,csrf:session.csrf, me:session.user?.name,active:()=>view==='space',
+    hosted:demo,csrf:session.csrf, me:session.user?.name,email:session.user?.email,active:()=>view==='space',
+    guest:!demo&&!session.user,company:!demo?session.user?.name:'',signIn:()=>profile(),resumeGoal,clearAccount,
+    actorId:session.user?.id,chatsChanged:renderChatSidebar,
     sources:async()=>demo?(store.briefs||[]).filter(o=>o.own&&!o.example):(await api('/my/unlocks')).items.filter(o=>o.kind==='rfq'),
     account:demo?$('#space-account'):null})
   return
@@ -210,7 +303,7 @@ async function check(){
  const o=job,box=$('#checks');if(!box)return
  if(!demo&&!session.user){box.innerHTML=promptBox('请先登录，再查看供货检查。');box.scrollIntoView({block:'center'});return}
  const list=demo?{checks:[o.question||o.details,'核对样品费用、运费与目的地的交付责任。']}:await api('/opportunities/'+o.id+'/analysis','POST',{model:false})
- box.innerHTML='<div class="hint"><b>规则检查 · 待核实</b><ul>'+[...list.checks,...(list.next_steps||[])].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+(session.ai_available?btn('model','使用已配置的 AI 分析',o.id,'textbtn'):'')+'</div>';box.scrollIntoView({block:'center'})
+ box.innerHTML='<div class="hint"><b>规则检查 · 待核实</b><ul>'+[...list.checks,...(list.next_steps||[])].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+(marketAiAvailable()?btn('model','使用已配置的 AI 分析',o.id,'textbtn'):'')+'</div>';box.scrollIntoView({block:'center'})
 }
 function offerFields(d={}){
  return '<div class="formgrid">'+field('product','供货商品',d.product,'required maxlength="90" class="item"')+field('spec','规格 / 型号',d.spec,'maxlength="120"')+field('price','供货单价',d.price,'min="0.01" max="99999999" step=".01" required','number')+'<label>币种'+sel('currency',['USD','CNY','EUR','GBP','JPY','AUD'],d.currency||'USD','币种')+'</label>'+field('unit','计价单位',d.unit,'placeholder="件、套、平方米" required maxlength="12"')+field('moq','起订量',d.moq,'required min="1" max="99999999"','number')+field('capacity','月产能（同上单位）',d.capacity,'min="1" max="999999999" required','number')+field('days','备货天数',d.days,'required min="0" max="3650"','number')+'</div><div class="flex chips">'+[['sample','可提供样品'],['custom','支持定制'],['packing','可定制包装']].map(([k,t])=>'<label class="check"><input type="checkbox" name="'+k+'" '+(d[k]?'checked':'')+'>'+t+'</label>').join('')+'</div>'
@@ -405,7 +498,7 @@ async function importRead(file){
 }
 function assistant(){
  const list=sources()
- main.innerHTML=title('接班人 AI')+'<div class="box stack"><div class="flex"><div class="avatar">'+ic('ai',24)+'</div><h2>哪些生意适合我的工厂？</h2></div><p class="muted">按产品关键词匹配正在招募的生意，查看每门生意的供货检查。'+(session.ai_available?'可在检查后按需请求模型分析。':'当前使用本地规则，未调用模型。')+'</p><form id="match" class="stack">'+(list.length?sel('matchProduct',[['','选择已有商品'],...list.map((x,i)=>[String(i),x.product])],'','我的商品'):'')+field('words','商品或品类','','placeholder="例如：石灰岩、藤编家具" required maxlength="100"')+'<button class="act">匹配生意</button></form></div><div id="matchResult"></div>'
+  main.innerHTML=title('接班人 AI')+'<div class="box stack"><div class="flex"><div class="avatar">'+ic('ai',24)+'</div><h2>哪些生意适合我的工厂？</h2></div><p class="muted">按产品关键词匹配正在招募的生意，查看每门生意的供货检查。'+(marketAiAvailable()?'可在检查后按需请求模型分析。':'当前使用本地规则，未调用模型。')+'</p><form id="match" class="stack">'+(list.length?sel('matchProduct',[['','选择已有商品'],...list.map((x,i)=>[String(i),x.product])],'','我的商品'):'')+field('words','商品或品类','','placeholder="例如：石灰岩、藤编家具" required maxlength="100"')+'<button class="act">匹配生意</button></form></div><div id="matchResult"></div>'
 }
 function match(words){
  const terms=words.toLowerCase().split(/[\s、,，/]+/).filter(Boolean)
@@ -418,17 +511,36 @@ function match(words){
 function profile(reg=false){
  if(demo)show('工厂资料','<form class="stack" id="profileForm">'+field('factory','工厂名称',store.profile,'required maxlength="80" placeholder="填写后在供货申请中复用"')+'<button class="act">保存名称</button></form>'+btn('go','我的供货','goods','menu')+btn('preview','本机数据说明','','menu')+'<a class="menu" href="/owner.html">原经营工作台</a>')
  else if(session.user)show('我的账户','<h3>'+esc(session.user.name)+'</h3><p>'+esc(session.user.email)+'</p><a href="/" class="menu">经营机会市场与管理后台</a>'+btn('logout','退出登录','','act second'))
- else show(reg?'注册工厂账户':'登录工厂账户','<form class="stack" id="auth" data-register="'+(reg?1:0)+'">'+(reg?field('name','工厂名称','','required maxlength="80"'):'')+field('email','邮箱','','required autocomplete="email"','email')+field('password','密码','','required minlength="10" maxlength="128" autocomplete="'+(reg?'new':'current')+'-password"','password')+'<button class="act">'+(reg?'创建账号':'登录')+'</button></form>'+btn(reg?'profile':'register',reg?'已有账号，登录':'注册工厂账号','','textbtn')+'<a href="/" class="textbtn">发布与审核工作台</a>')
+ else show(reg?'注册工厂账户':'登录工厂账户',(view==='space'?'<p class="muted">登录后可继续编辑目标，确认后再创建空间。</p>':'')+'<form class="stack" id="auth" data-register="'+(reg?1:0)+'">'+(reg?field('name','工厂名称','','required maxlength="80"'):'')+field('email','邮箱','','required autocomplete="email"','email')+field('password','密码','','required minlength="10" maxlength="128" autocomplete="'+(reg?'new':'current')+'-password"','password')+'<button class="act">'+(reg?'创建账号':'登录')+'</button></form>'+btn(reg?'profile':'register',reg?'已有账号，登录':'注册工厂账号','','textbtn')+'<a href="/" class="textbtn">发布与审核工作台</a>')
 }
 function confirmAction(title,body,action,id,label){show(title,promptBox(body)+foot(btn('close','取消','','act second')+btn(action,label,id)))}
 async function click(a,id){
  switch(a){
+ case 'railToggle':{
+   const opening=narrow.matches?!document.body.classList.contains('is-drawer'):collapsed
+   if(!narrow.matches){
+     collapsed=!opening
+     try{localStorage.setItem('jbr.rail.collapsed',collapsed?'yes':'no')}catch{}
+   }
+   railMode(opening)
+   $(opening?'.jbr-brand .jbr-icon':'.jbr-topline .jbr-icon').focus({preventScroll:true})
+   break
+ }
+ case 'railClose':closeDrawer();break
+ case 'searchChats':searchChats();break
+ case 'newChat':case 'openChat':case 'officePage':
+   close()
+   if(a==='newChat')Space.newChat()
+   else if(a==='openChat')Space.openChat(id)
+   else Space.openOffice()
+   if(view!=='space')go('space')
+   break
  case 'go':go(id);break
  case 'close':close();break
  case 'reload':await load();toast('已刷新');break
  case 'profile':profile();break
  case 'register':profile(true);break
- case 'logout':await api('/logout','POST');location.reload();break
+ case 'logout':await api('/logout','POST');sessionChannel?.postMessage('changed');clearAccount();break
  case 'preview':show('本机工作区',promptBox('标为示例的生意和采购条件为虚构资料。原始自录询盘、商品、报价和本机备注仅在当前浏览器保存。你在「我的生意」主动保存的业务、采购商和跟进记录由企业成员共享。')+'<p>在「我的询盘」录入客户需求，生成报价单并导出留存。系统不会对外发送、扣费或代替客户确认。</p>'+foot(btn('close','知道了')));break
  case 'cat':cat=id;page=1;listing();break
  case 'page':page=+id;listing();scrollTo(0,0);break
@@ -482,7 +594,26 @@ document.addEventListener('submit',async e=>{
  case 'search':query=d.q;page=1;listing();break
  case 'offer':review(d);break
  case 'match':match(d.words);break
- case 'auth':{const r=await api(f.dataset.register==='1'?'/register':'/login','POST',{...d,role:'operator'});session={...session,...r};local();close();await load();break}
+ case 'auth':{
+   if(f.getAttribute('aria-busy')==='true')return
+   f.setAttribute('aria-busy','true')
+   const submit=f.querySelector('button')
+   submit.disabled=true
+   try{
+    const r=await api(f.dataset.register==='1'?'/register':'/login','POST',{...d,role:'operator'})
+    const goal=view==='space'&&!session.user?Space.guestGoal():''
+    session={...session,...r}
+    sessionChannel?.postMessage('changed')
+    local()
+    close()
+    await load(operator()?goal:'')
+   }finally{
+    f.elements.password.value=''
+    f.removeAttribute('aria-busy')
+    submit.disabled=false
+   }
+   break
+ }
  case 'profileForm':if(!d.factory)throw Error('请输入工厂名称');store.profile=d.factory;persist();close();bar();toast('已保存');break
  case 'brief':saveBrief(d);break
  case 'follow':{
@@ -506,9 +637,13 @@ document.addEventListener('change',e=>{const t=e.target
  if(t.id==='file'&&t.files.length)importRead(t.files[0])
 })
 document.addEventListener('input',e=>{if(e.target.closest('#offer')&&e.target.name!=='pick')updateQuote();if(e.target.name==='q'){query=e.target.value;page=1;listing()}})
+dlg.addEventListener('close',()=>{
+ const password=sheet.querySelector('#auth [name="password"]')
+ if(password&&!dlg.open)password.value=''
+})
 dlg.addEventListener('click',e=>{if(e.target===dlg&&e.clientX<dlg.getBoundingClientRect().left)close()})
 addEventListener('hashchange',()=>{close();render();scrollTo(0,0)})
-addEventListener('storage',e=>{if((e.key===key||e.key===L.key)&&!dlg.open&&!$('#offer')){local();load().catch(fail)}})
+addEventListener('storage',e=>{if((e.key===key||e.key===L.key)&&!dlg.open&&!$('#offer')){local();if(view!=='space')load().catch(fail)}})
 async function init(){
  try{if(!demo)session=await api('/session');local();if(demo&&store.briefs?.length)scope='own';await load()}
  catch(e){main.innerHTML=empty('加载失败',esc(e.message),'<a href="" class="act">重新加载</a>')}

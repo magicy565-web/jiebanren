@@ -6,6 +6,10 @@
 
 [我的生意](https://jiebanren-business.workspace-617491.chatgpt.site/space) 管理多门业务、多位采购商和独立跟进历史。支持企业成员邀请、分配负责人、日期筛选和业务归档。原申请列表改名「报价记录」。线上企业数据由登录身份和 D1 保存，原生意大厅中的示例数据不会写入企业。原独立市场服务也支持同一套业务操作，使用自己的 SQLite 及原账号。详见 [使用与测试](docs/SPACE-V1.4.md)。
 
+AI 员工执行引擎 OpenMausBot 的接入已经落在 `market/onboarding.py`、`worker/onboarding.js` 和 `provisioner/connector.mjs`。接口约束与部署说明见 [OpenMausBot 适配层设计](docs/OPENMAUSBOT-ADAPTER.md)。
+
+原生 Agent 的身份、只读工具网关、持久化任务、租约和审批回执见 [原生 Agent 设计](docs/NATIVE-AGENT-DESIGN.md)。原生指令走独立路由，旧经营指令继续由 OpenMausBot 适配器处理。
+
 以下为历史版本记录。V1.3 的静态页面说明和早期访问范围不适用于 V1.4 的企业数据。
 
 ## 国内工厂前端 V1.3

@@ -7,8 +7,8 @@ P=Path(__file__).parent
 D=P/'dist'
 D.mkdir(exist_ok=True)
 shutil.copytree(P/'geo',D/'geo',dirs_exist_ok=True)
-def src(f):return (P/f).read_text()
-def put(f,s):(D/f).write_text(s)
+def src(f):return (P/f).read_text(encoding='utf-8')
+def put(f,s):(D/f).write_text(s,encoding='utf-8')
 def js(f):return '\n'+src(f)+'\n;\n'
 def bundle(name,scripts):
  html=src('static/'+name+'.html')
@@ -85,6 +85,14 @@ put('store.css',src('site/shared.css')+'\n'+src('site/supply.css')+'\n'+src('sit
 # The owner-private static deployment keeps the operator workspace and its ledger.
 put('owner.html',src('dist/index.html').replace('<aside class="sidebar"><div class="identity">','<aside class="sidebar"><a href="/" title="返回工厂生意大厅" class="identity">').replace('</div><div class="space-select">','</a><div class="space-select">',1))
 factory=P/'market/web/factory'
+# React onboarding is bundled separately so the legacy market shell can keep
+# serving the same API and asset contract. Refresh the source asset from the
+# latest Vite output before composing the release directory.
+react_out=D/'react-space'/'assets'
+for name in ('react-space.js','react-space.css'):
+ source=react_out/name
+ if source.is_file():
+  shutil.copy2(source,factory/name)
 assets=D/'factory-assets'
 assets.mkdir(exist_ok=True)
 for f in factory.iterdir():

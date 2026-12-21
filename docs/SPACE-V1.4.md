@@ -19,21 +19,23 @@
 | 关联来源 | 自录询盘，可选编号、标题及明确提交的内容，原始询盘仅本机可查 | 当前账号已解锁的 RFQ，验证解锁，按原账号权限查看原文 |
 | 其他入口 | 保留原浏览器示例、报价、目录和本机备注 | 发布、审核、测试积分和申请沿用原接口 |
 
-线上、市场服务与开发预览的数据库各自独立。新的 Space 没有默认客户或测试记录。未接通真实自动报价、AI Team、外部邮件发送、信用付费或商城同步。
+线上、市场服务与开发预览的数据库各自独立。新的 Space 不会写入默认客户、测试机会或虚构交易。确认经营目标后，onboarding 会为该 Space 建立可回放的业务、部门和 Agent 记录，并在 OpenMausBot 回传真实问候和工作成果后进入团队就绪状态。经营空间里的团队指令、审批、回执、业务档案和跟进记录都写入服务端数据库。自动报价、外部邮件发送、信用付费和商城同步仍未接入。
 
 ## 代码和接口
 
 - 工厂前端入口位于 `market/web/factory/factory.js`，业务逻辑和样式见同目录的 `space.js`、`space.css`。
-- `drizzle/0000_business_space.sql` 提供六张表及关联索引。已有账号或申请无需迁移。下一版新增迁移请追加文件，保持两种运行环境一致。
+- `drizzle/0000_business_space.sql` 提供六张表及关联索引，`drizzle/0003_business_audit.sql` 追加业务变更审计表，`drizzle/0005_space_mutations.sql` 保存业务写入幂等回执。已有账号或申请无需迁移，两个运行环境会在启动时执行新增迁移。
 - `market/space_contract.py` 为 Python 与 Worker 共用的字段限制、参数化语句和事务定义。企业范围从服务端身份和成员关系确定。对已有业务、采购商和进展的改动携带 revision，过时写入返回 409，需刷新后重新核对。
 - `GET /api/space` 返回当前成员、企业、成员名册、业务、采购商和每笔跟进最新一条进展。无企业时 team 为空。列表适用于小团队，扩大规模时可先为总览增加服务端筛选、分页和增量同步。
+- `GET /api/space` 还返回当前 onboarding、真实事件、部门、Agent、团队指令、审批和活动记录。经营空间首页会显示持久化的经营目标和组建状态，即使业务方案尚未完成也不会退化成空白模板。
 - `GET /api/space/history/{id}?before=版本号` 返回该记录更早的 50 条历史，省略 before 从最新开始。
-- `POST /api/space/{action}` 支持 start、join、rename、invite、cancel、remove、business、edit_business、archive、restore、buyer、edit_buyer、deal、follow。写入要求同源 JSON，提交当前成员编号。新建与加入企业无需该编号。托管端要求 X-JBR-Space 请求头，本地市场端沿用 CSRF 校验。
+- `GET /api/space/audit?limit=50` 返回当前 Space 最近的 `/api/space/{action}` 业务变更审计。只返回动作、实体编号、操作人称呼和服务端生成的元数据，不把联系人、跟进正文或凭据写入审计记录。onboarding 和 Agent 运行过程继续使用各自的事件与回执表。
+- `POST /api/space/{action}` 支持 start、join、rename、invite、cancel、remove、business、edit_business、archive、restore、buyer、edit_buyer、deal、follow。写入要求同源 JSON，提交当前成员编号。新建与加入企业无需该编号。托管端要求 X-JBR-Space 请求头，本地市场端沿用 CSRF 校验。业务写入可携带 `request_id`，相同账号和编号会回放原结果并避免重复业务及审计记录，改用同一编号提交不同内容返回 409。邀请码不写入幂等回执，保持一次性密钥语义。
 - `worker/index.js` 处理托管身份、D1 批量事务及原站静态资产。`build.py` 打包原站并生成部署用的 Worker。预览和测试代码不进入运行包，禁止直接在公开服务器信任代理外部传入的身份头。
 
 ## 回归
 
-Python 3.12 和 Node 24，安装原有 requirements-market-test.txt。开发预览使用本地临时身份和内存 SQLite，服务关闭即清空，不使用正式 D1。原市场服务通过 `python -m market.app` 启动，工厂入口为 `/factory#space`。
+Python 3.12 和 Node 24，安装原有 requirements-market-test.txt。开发预览使用本地临时身份和内存 SQLite，服务关闭即清空，不使用正式 D1。OpenMausBot 本地 runner 只在显式配置本地模型和 CLI 时启动，未配置时会保留经营空间与手动业务档案能力，并明确显示 AI 服务未接通。原市场服务通过 `python -m market.app` 启动，工厂入口为 `/factory#space`。
 
 ```sh
 python3 build.py

@@ -1,0 +1,101 @@
+name: jiebanren
+x-build: &build
+  context: ..
+  dockerfile: Dockerfile
+  args:
+    RUNTIME_UID: "${JBR_RUNTIME_UID:-10001}"
+    RUNTIME_GID: "${JBR_RUNTIME_GID:-10001}"
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 120s
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  market:
+    <<: *service
+    build:
+      <<: *build
+      target: market
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      JBR_ALLOW_NETWORK: "1"
+      JBR_HTTPS: "1"
+      JBR_DB: /app/local-data/market/market.sqlite3
+      JBR_TRUSTED_PROXY_IP: "${JBR_BRIDGE_GATEWAY:-172.30.239.1}"
+      JBR_SECRET_KEY_FILE: /run/secrets/session_key
+      JBR_DIALOGUE_SERVICE_URL: http://127.0.0.1:8071/dialogue
+      JBR_DIALOGUE_SERVICE_TOKEN_FILE: /run/secrets/dialogue_token
+      JBR_DIALOGUE_IP_RPM: "${JBR_DIALOGUE_IP_RPM:-12}"
+      OPENMAUSBOT_FLEET_DOMAIN: "${OPENMAUSBOT_FLEET_DOMAIN:-}"
+      JBR_PROVISIONER_TOKEN_FILE: /run/secrets/provisioner_token
+      JBR_OMB_TOKEN_KEK_FILE: /run/secrets/omb_token_kek
+    volumes:
+      - market_data:/app/local-data
+    secrets: [session_key, dialogue_token, provisioner_token, omb_token_kek]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,urllib.request as u; r=u.urlopen('http://127.0.0.1:8765/api/space/dialogue/status',timeout=3); exit(0 if json.load(r).get('configured') is True else 1)"]
+      interval: 15s
+      start_period: 15s
+      timeout: 5s
+      retries: 4
+
+  dialogue:
+    <<: *service
+    build:
+      <<: *build
+      target: dialogue
+    # Shares only the network namespace. The dialogue service has no market DB,
+    # session key, container-management socket or OpenMausBot credentials.
+    network_mode: "service:market"
+    depends_on:
+      market:
+        condition: service_healthy
+        restart: true
+    environment:
+      JBR_DIALOGUE_HOST: 127.0.0.1
+      JBR_DIALOGUE_PORT: "8071"
+      JBR_DIALOGUE_SERVICE_TOKEN_FILE: /run/secrets/dialogue_token
+      FASTAI_API_KEY_FILE: /run/secrets/fastai_api_key
+      FASTAI_BASE_URL: "${FASTAI_BASE_URL:-https://api.fastaitoken.com/v1}"
+      FASTAI_MODEL: "${FASTAI_MODEL:?Set FASTAI_MODEL to a model available to the configured FastAIToken API key}"
+    secrets: [dialogue_token, fastai_api_key]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8071/health',{redirect:'error'}).then(async r=>process.exit(r.ok&&(await r.json()).ok===true?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      start_period: 10s
+      timeout: 5s
+      retries: 4
+
+volumes:
+  market_data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${JBR_BRIDGE_SUBNET:-172.30.239.0/28}"
+          gateway: "${JBR_BRIDGE_GATEWAY:-172.30.239.1}"
+
+secrets:
+  session_key:
+    file: "${JBR_SECRETS_DIR:?run python3 deploy/launch.py}/session_key"
+  dialogue_token:
+    file: "${JBR_SECRETS_DIR:?run python3 deploy/launch.py}/dialogue_token"
+  fastai_api_key:
+    file: "${JBR_SECRETS_DIR:?run python3 deploy/launch.py}/fastai_api_key"
+  provisioner_token:
+    file: "${JBR_SECRETS_DIR:?run python3 deploy/launch.py}/provisioner_token"
+  omb_token_kek:
+    file: "${JBR_SECRETS_DIR:?run python3 deploy/launch.py}/omb_token_kek"

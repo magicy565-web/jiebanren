@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
 import worker from '../dist/server/index.js'
 import {localDB} from './sqlite.mjs'
 
@@ -63,17 +64,60 @@ test('multiple businesses, overlapping buyers and multiple inquiries remain inde
   assert.equal(result.deals.length,4)
   assert.equal(result.deals.filter(d=>d.note==='first').length,3)
   await b('start',init)
-  await b()
+  const otherSnapshot=await b()
+  const otherAudit=await b('audit')
+  assert.equal(otherAudit.items.length,1)
+  assert.equal(otherAudit.items[0].action,'start')
+  assert.ok(!otherAudit.items.some(item=>[one,two,p,q,deal].includes(item.entity_id)))
+  assert.ok(!JSON.stringify(otherSnapshot).includes(one))
   await b('deal',task,409)
   await b('follow',{id:deal,revision:2,stage:'new',note:'wrong'},409)
   assert.deepEqual((await b('history/'+deal)).items,[])
   assert.deepEqual((await b()).deals,[])
+  assert.equal((await b('audit')).items.length,1)
   await a('archive',{id:one,revision:1})
   await a('deal',task,409)
   await a('restore',{id:one,revision:2})
   await a('edit_buyer',{id:p,name:'Updated',revision:1})
   await a('edit_business',{id:one,name:'New name',revision:3})
   assert.equal((await a()).buyers.find(x=>x.id===p).name,'Updated')
+  const audit=await a('audit')
+  assert.deepEqual(audit.items.slice(0,4).map(item=>item.action),['edit_business','edit_buyer','restore','archive'])
+  assert.equal(typeof audit.items[0].metadata,'object')
+  assert.equal(Object.hasOwn(audit.items[0],'metadata_json'),false)
+})
+
+test('Space mutation retries are idempotent and do not duplicate audit rows',async t=>{
+  const {build,init}=setup(t),a=build('idempotent')
+  const startRequest=randomUUID()
+  const first=await a('start',{...init,request_id:startRequest})
+  const replay=await a('start',{...init,request_id:startRequest})
+  assert.equal(replay.id,first.id)
+  assert.equal(replay.replayed,true)
+  await a('start',{...init,enterprise:'Changed',request_id:startRequest},409)
+  await a()
+
+  const businessRequest=randomUUID()
+  const business=await a('business',{name:'Idempotent business',request_id:businessRequest})
+  const businessReplay=await a('business',{name:'Idempotent business',request_id:businessRequest})
+  assert.equal(businessReplay.id,business.id)
+  assert.equal(businessReplay.replayed,true)
+  const buyerRequest=randomUUID()
+  const buyer=await a('buyer',{name:'Idempotent buyer',request_id:buyerRequest})
+  assert.equal((await a('buyer',{name:'Idempotent buyer',request_id:buyerRequest})).replayed,true)
+  const dealRequest=randomUUID()
+  const deal=await a('deal',{business_id:first.id,buyer_id:buyer.id,subject:'Idempotent deal',stage:'new',note:'first',request_id:dealRequest})
+  const dealReplay=await a('deal',{business_id:first.id,buyer_id:buyer.id,subject:'Idempotent deal',stage:'new',note:'first',request_id:dealRequest})
+  assert.equal(dealReplay.id,deal.id)
+  const follow={id:deal.id,revision:1,stage:'quote',note:'next',request_id:randomUUID()}
+  await a('follow',follow)
+  assert.equal((await a('follow',follow)).replayed,true)
+  const snapshot=await a()
+  assert.equal(snapshot.businesses.length,2)
+  assert.equal(snapshot.buyers.length,1)
+  assert.equal(snapshot.deals.length,1)
+  assert.equal(snapshot.deals[0].revision,2)
+  assert.deepEqual((await a('audit')).items.map(item=>item.action),['follow','deal','buyer','business','start'])
 })
 
 test('one Space per user, single-use invitations, handover and revocation',async t=>{
@@ -121,4 +165,57 @@ test('four businesses with 48 buyers, repeat follow-ups and paginated history',a
   assert.equal(result.deals.find(d=>d.id===first).revision,53)
   assert.equal((await a('history/'+first)).items.length,50)
   assert.deepEqual((await a('history/'+first+'?before=4')).items.map(x=>x.revision),[3,2,1])
+})
+
+test('anonymous dialogue exposes service status, suggestions and ready preview cards',async t=>{
+  const DB=localDB(), id='11111111-1111-4111-8111-111111111111'
+  t.after(()=>DB.close())
+  const env={DB,JBR_ENABLE_LOCAL_RUNTIME:'1',JBR_DIALOGUE_IP_RPM:'0',LOCAL_RUNTIME:{
+    ask:async()=>({reply:'可以开始',goal:'寻找德国采购商',enterprise:'',alias:'',
+      ready:true,model:'local-fixture',local:false,
+      suggestions:[{title:'整理产品资料',prompt:'先列规格和交期'}],
+      preview:[{name:'海外销售',task:'寻找终端采购方'}]})
+  }}
+  const status=await worker.fetch(new Request('https://test.invalid/api/space/dialogue/status'),env)
+  assert.equal(status.status,200)
+  assert.deepEqual(await status.json(),{configured:true})
+  const response=await worker.fetch(new Request('https://test.invalid/api/space/dialogue',{
+    method:'POST',
+    headers:{origin:'https://test.invalid','sec-fetch-site':'same-origin','x-jbr-space':'1',
+      'content-type':'application/json'},
+    body:JSON.stringify({request_id:id,messages:[{role:'user',content:'寻找德国采购商'}]})
+  }),env)
+  assert.equal(response.status,200)
+  const body=await response.json()
+  assert.equal(body.local,true)
+  assert.equal(body.ready,true)
+  assert.deepEqual(body.suggestions,[{title:'整理产品资料',prompt:'先列规格和交期'}])
+  assert.deepEqual(body.preview,[{name:'海外销售',task:'寻找终端采购方'}])
+})
+
+test('anonymous dialogue applies a rolling per-IP limit with Retry-After',async t=>{
+  const DB=localDB(), id='22222222-2222-4222-8222-222222222222'
+  t.after(()=>DB.close())
+  const env={DB,JBR_ENABLE_LOCAL_RUNTIME:'1',JBR_DIALOGUE_IP_RPM:'1',LOCAL_RUNTIME:{
+    ask:async()=>({reply:'收到',goal:'',enterprise:'',alias:'',ready:false,model:'local-fixture',local:false})
+  }}
+  const request=()=>new Request('https://test.invalid/api/space/dialogue',{
+    method:'POST',
+    headers:{origin:'https://test.invalid','sec-fetch-site':'same-origin','x-jbr-space':'1',
+      'content-type':'application/json','CF-Connecting-IP':'198.51.100.41'},
+    body:JSON.stringify({request_id:id,messages:[{role:'user',content:'你好'}]})
+  })
+  assert.equal((await worker.fetch(request(),env)).status,200)
+  const blocked=await worker.fetch(request(),env)
+  assert.equal(blocked.status,429)
+  assert.match(blocked.headers.get('Retry-After')||'',/^[1-9][0-9]*$/)
+})
+
+test('hosted Worker ignores an unmarked local runtime hook',async t=>{
+  const DB=localDB()
+  t.after(()=>DB.close())
+  const env={DB,LOCAL_RUNTIME:{ask:async()=>({})}}
+  const response=await worker.fetch(new Request('https://test.invalid/api/space/dialogue/status'),env)
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),{configured:false})
 })

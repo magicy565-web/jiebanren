@@ -1,6 +1,21 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生意大厅 · 接班人</title><link rel="icon" href="/factory-assets/brand.svg"><link rel="stylesheet" href="/factory-assets/factory.css"><link rel="stylesheet" href="/factory-assets/space.css"></head>
-<body><header><div class="wrap bar"><a class="brand" href="#hall"><img src="/factory-assets/brand.svg" width="37" height="37" alt="">接班人</a><nav aria-label="主导航"></nav><div id="account"></div></div></header>
-<main class="wrap" id="main"></main>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生意大厅 · 接班人</title><link rel="icon" href="/factory-assets/brand.svg"><link rel="stylesheet" href="/factory-assets/factory.css"><link rel="stylesheet" href="/factory-assets/space.css"><link rel="stylesheet" href="/factory-assets/react-space.css"></head>
+<body class="jbr-app">
+<button id="railShade" data-a="railClose" aria-label="关闭侧栏" tabindex="-1" hidden></button>
+<aside class="jbr-rail" id="sideRail" aria-label="工作区">
+  <div class="jbr-brand"><a class="brand" href="#space"><img src="/factory-assets/brand.svg" width="33" height="33" alt="">接班人</a>
+    <button class="jbr-icon" data-a="railToggle" aria-label="收起侧栏" title="收起侧栏" aria-controls="sideRail"></button></div>
+  <div class="jbr-links" id="chatTools"></div>
+  <nav aria-label="主导航"></nav>
+  <section class="jbr-recents"><h2>最近对话</h2><div id="chatList"></div></section>
+  <div id="account"></div>
+</aside>
+<div class="jbr-stage">
+  <div class="jbr-topline"><button class="jbr-icon" data-a="railToggle" aria-controls="sideRail" aria-label="打开侧栏" title="打开侧栏"></button>
+    <div id="roomTitle"></div><div id="roomActions"></div></div>
+  <main class="wrap" id="main"></main>
+</div>
 <dialog aria-labelledby="dialogTitle"><div id="sheet"></div></dialog><div id="notice" role="status" hidden></div>
 <script src="/factory-assets/goods.js"></script><script src="/factory-assets/ledger.js"></script><script src="/factory-assets/sheets.js"></script>
-<script src="/factory-assets/offer-model.js"></script><script src="/factory-assets/examples.js"></script><script src="/factory-assets/space.js"></script><script src="/factory-assets/factory.js"></script></body></html>
+<script src="/factory-assets/offer-model.js"></script><script src="/factory-assets/examples.js"></script>
+<script src="/factory-assets/react-space.js"></script>
+<script src="/factory-assets/space.js"></script><script src="/factory-assets/factory.js"></script></body></html>

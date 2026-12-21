@@ -13,3 +13,6 @@ node_modules/
 
 /dist/server/
 /dist/.openai/
+/artifacts/
+/provisioner/.test-*/
+/provisioner/.test-*/

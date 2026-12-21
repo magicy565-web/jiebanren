@@ -1,8 +1,26 @@
 {
+  "name": "jiebanren-business",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "node worker/preview.mjs",
-    "build": "python3 build.py",
-    "test": "node --test worker/space.test.mjs"
+    "build": "vite build && node scripts/run-python.mjs build.py",
+    "build:react": "vite build",
+    "test": "node --test worker/space.test.mjs worker/business-api.test.mjs packages/component-registry/registry.test.mjs packages/business-api/api.test.mjs packages/business-compiler/compile.test.mjs packages/business-runtime/runtime.test.mjs",
+    "test:business-app": "node --test packages/component-registry/registry.test.mjs packages/business-api/api.test.mjs packages/business-compiler/compile.test.mjs packages/business-runtime/runtime.test.mjs",
+    "test:openmaus": "node scripts/test-openmaus.mjs",
+    "check:production": "node provisioner/production-check.mjs"
+  },
+  "dependencies": {
+    "@assistant-ui/react": "0.15.42",
+    "@radix-ui/react-separator": "1.2.4",
+    "@radix-ui/react-slot": "1.5.4",
+    "@radix-ui/react-tabs": "1.2.6",
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "vite": "5.4.14"
   }
 }

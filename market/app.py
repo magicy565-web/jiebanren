@@ -26,6 +26,7 @@ from starlette.routing import Route
 import uvicorn
 
 from .space import register_space
+from .dialogue import register_dialogue
 
 _context = ContextVar('market_request')
 def ctx(): return _context.get()
@@ -231,6 +232,61 @@ def local_analysis(row):
     return {'mode':'rules', 'summary':f"{KINDS[row['kind']]} · {row['country']} {row['city']} · {row['industry']}。发布者自行提交；审核不等于独立核实身份或履约能力。", 'checks':missing and ['待补充：'+'、'.join(missing)] or ['已填写数量、预算及交付摘要；仍需核实细节。'], 'next_steps':['核对发布主体、联系方式与证据材料。','确认价格、MOQ、交期、税费、退换货及付款责任。','根据真实经营条件决定是否解锁或申请合作。'], 'disclaimer':'规则检查，不是大模型分析，不代表机会真实或可盈利。'}
 
 
+def _prepare_onboarding(con):
+    """Use the deployment schema and upgrade only the early local preview shape."""
+    migration = (ROOT/'drizzle'/'0001_onboarding_openmausbot.sql').read_text(encoding='utf-8')
+    native_migration = (ROOT/'drizzle'/'0002_native_agent.sql').read_text(encoding='utf-8')
+    audit_migration = (ROOT/'drizzle'/'0003_business_audit.sql').read_text(encoding='utf-8')
+    external_migration = (ROOT/'drizzle'/'0004_native_external.sql').read_text(encoding='utf-8')
+    mutation_migration = (ROOT/'drizzle'/'0005_space_mutations.sql').read_text(encoding='utf-8')
+    commerce_migration = (ROOT/'drizzle'/'0006_business_commerce.sql').read_text(encoding='utf-8')
+    imports_migration = (ROOT/'drizzle'/'0007_commerce_imports.sql').read_text(encoding='utf-8')
+    parts = [part.strip() for part in migration.split('--> statement-breakpoint') if part.strip()]
+    native_parts = [part.strip() for part in native_migration.split('--> statement-breakpoint') if part.strip()]
+    audit_parts = [part.strip() for part in audit_migration.split('--> statement-breakpoint') if part.strip()]
+    external_parts = [part.strip() for part in external_migration.split('--> statement-breakpoint') if part.strip()]
+    mutation_parts = [part.strip() for part in mutation_migration.split('--> statement-breakpoint') if part.strip()]
+    commerce_parts = [part.strip() for part in commerce_migration.split('--> statement-breakpoint') if part.strip()]
+    imports_parts = [part.strip() for part in imports_migration.split('--> statement-breakpoint') if part.strip()]
+    con.execute('BEGIN IMMEDIATE')
+    try:
+        for statement in parts:
+            con.execute(statement)
+        if not any(row[1] == 'completion_hash' for row in con.execute('PRAGMA table_info(jbr_provisioning_jobs)')):
+            con.execute("ALTER TABLE jbr_provisioning_jobs ADD COLUMN completion_hash TEXT NOT NULL DEFAULT ''")
+        definition = con.execute("SELECT sql FROM sqlite_schema WHERE name='jbr_onboarding_events'").fetchone()[0]
+        if "'goal_supplement'" not in definition:
+            # Earlier development builds used a narrower CHECK. Preserve rowid,
+            # event keys and ordering, and refuse to replace an unfamiliar table.
+            expected = ['id','space_id','run_id','event_key','event_type','title','detail','payload_json','created_at']
+            if [r[1] for r in con.execute('PRAGMA table_info(jbr_onboarding_events)')] != expected:
+                raise RuntimeError('Unexpected onboarding_events schema. Existing database left unchanged.')
+            create = next(s for s in parts if s.startswith('CREATE TABLE IF NOT EXISTS jbr_onboarding_events '))
+            index = next(s for s in parts if s.startswith('CREATE INDEX IF NOT EXISTS onboarding_events_by_run '))
+            con.execute('ALTER TABLE jbr_onboarding_events RENAME TO jbr_events_before_supplements')
+            con.execute(create)
+            con.execute("""INSERT INTO jbr_onboarding_events(rowid,id,space_id,run_id,event_key,event_type,title,detail,payload_json,created_at)
+                SELECT rowid,* FROM jbr_events_before_supplements""")
+            con.execute('DROP TABLE jbr_events_before_supplements')
+            con.execute(index)
+        for statement in native_parts:
+            con.execute(statement)
+        for statement in audit_parts:
+            con.execute(statement)
+        for statement in external_parts:
+            con.execute(statement)
+        for statement in mutation_parts:
+            con.execute(statement)
+        for statement in commerce_parts:
+            con.execute(statement)
+        for statement in imports_parts:
+            con.execute(statement)
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+
+
 def create_app(config=None):
     data_dir=ROOT/'local-data'/'market'
     data_dir.mkdir(parents=True,exist_ok=True)
@@ -245,34 +301,44 @@ def create_app(config=None):
             with os.fdopen(fd,'w') as f: f.write(secrets.token_hex(32))
         except FileExistsError: pass
         key=secret_file.read_text().strip()
-    settings=dict(SECRET_KEY=key,DATABASE=os.getenv('JBR_DB',str(data_dir/'market.sqlite3')),TRIAL_CREDITS=20,AI_URL=os.getenv('JBR_AI_URL',''),AI_KEY=os.getenv('JBR_AI_KEY',''),AI_MODEL=os.getenv('JBR_AI_MODEL',''))
+    settings=dict(SECRET_KEY=key,DATABASE=os.getenv('JBR_DB',str(data_dir/'market.sqlite3')),TRIAL_CREDITS=20,
+                  AI_URL=os.getenv('JBR_AI_URL',''),AI_KEY=os.getenv('JBR_AI_KEY',''),AI_MODEL=os.getenv('JBR_AI_MODEL',''),
+                  JBR_PROVISIONER_TOKEN=os.getenv('JBR_PROVISIONER_TOKEN',''),
+                  JBR_OMB_TOKEN_KEK=os.getenv('JBR_OMB_TOKEN_KEK',''),
+                  JBR_DIALOGUE_SERVICE_URL=os.getenv('JBR_DIALOGUE_SERVICE_URL',''),
+                  JBR_DIALOGUE_SERVICE_TOKEN=os.getenv('JBR_DIALOGUE_SERVICE_TOKEN',''),
+                  JBR_DIALOGUE_IP_RPM=os.getenv('JBR_DIALOGUE_IP_RPM','12'),
+                  OMB_FLEET_DOMAIN=os.getenv('OMB_FLEET_DOMAIN',os.getenv('OPENMAUSBOT_FLEET_DOMAIN','')))
     if config: settings.update(config)
     Path(settings['DATABASE']).parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(settings['DATABASE'])) as con:
         con.execute('PRAGMA journal_mode=WAL')
         con.executescript(SCHEMA)
         con.executescript((ROOT/"drizzle"/"0000_business_space.sql").read_text(encoding="utf-8"))
-        con.commit()
+        _prepare_onboarding(con)
     rate={}
     rate_lock=Lock()
     routes=[]
     # Each handler executes with its own request context and SQLite connection.
-    def route(path, method):
+    def route(path, method, csrf=True, max_body=32*1024):
         path=re.sub(r'<int:(\w+)>',r'{\1:int}',path)
         def decorator(fn):
             async def endpoint(req):
                 payload=None
                 if method in ('POST','PATCH','DELETE'):
                     if 'application/json' not in req.headers.get('content-type','').lower():return fail('仅接受 JSON 请求',415)
-                    token=req.session.get('csrf')
-                    if not token or not secrets.compare_digest(token,req.headers.get('X-CSRF-Token','')):return fail('会话校验失败，请刷新后重试',403)
+                    if csrf:
+                        token=req.session.get('csrf')
+                        if not token or not secrets.compare_digest(token.encode(),req.headers.get('X-CSRF-Token','').encode()):return fail('会话校验失败，请刷新后重试',403)
                     raw=bytearray()
                     async for chunk in req.stream():
                         raw.extend(chunk)
-                        if len(raw)>32*1024:return fail('请求过大',413)
+                        if len(raw)>max_body:return fail('请求过大',413)
                     try:payload=json.loads(raw)
-                    except (ValueError, UnicodeError):return fail('请求必须为 JSON 对象')
+                    except (ValueError, UnicodeError, RecursionError):return fail('请求必须为 JSON 对象')
                     if not isinstance(payload,dict):return fail('请求必须为 JSON 对象')
+                    if path == '/api/provisioner/jobs/{job_id}/complete':
+                        req.state.completion_hash = hashlib.sha256(raw).hexdigest()
                     if req.url.path in ('/api/register','/api/login'):
                         k=(req.client.host if req.client else 'unknown',req.url.path); t=time.monotonic()
                         with rate_lock:
@@ -302,10 +368,17 @@ def create_app(config=None):
                 return fail('请使用企业账号',403)
             return fn(u, **kwargs)
         return allowed
-    register_space(route, operator, db, body, lambda: ctx().request, jsonify, fail)
+    dialogue_ready = register_dialogue(route, body, lambda: ctx().request, jsonify, fail,
+        settings['JBR_DIALOGUE_SERVICE_URL'], settings['JBR_DIALOGUE_SERVICE_TOKEN'], settings['JBR_DIALOGUE_IP_RPM'])
+    register_space(route, operator, db, body, lambda: ctx().request, jsonify, fail,
+                   dialogue_configured=dialogue_ready,
+                   provisioner_token=settings.get('JBR_PROVISIONER_TOKEN',''),
+                   omb_token_kek=settings.get('JBR_OMB_TOKEN_KEK',''),
+                   fleet_domain=settings.get('OPENMAUSBOT_FLEET_DOMAIN') or settings.get('OMB_FLEET_DOMAIN',''))
 
     @route('/','GET')
     def home():return FileResponse(Path(__file__).parent/'web'/'index.html')
+    @route('/space','GET')
     @route('/factory','GET')
     def factory():
         return FileResponse(Path(__file__).parent/'web'/'factory'/'factory.html')
@@ -313,7 +386,7 @@ def create_app(config=None):
     def factory_asset(name):
         if name in ('goods.js','ledger.js','sheets.js'):
             return FileResponse(Path(__file__).resolve().parents[1]/'site'/name)
-        if name not in ('factory.js','offer-model.js','factory.css','space.js','space.css','brand.svg','port.webp'):
+        if name not in ('factory.js','offer-model.js','factory.css','space.js','space.css','react-space.js','react-space.css','react-space-boot.js','brand.svg','port.webp'):
             return fail('资源不存在',404)
         return FileResponse(Path(__file__).parent/'web'/'factory'/name)
     @route('/assets/{name}','GET')
@@ -325,7 +398,10 @@ def create_app(config=None):
     @route('/api/session','GET')
     def get_session():
         ctx().session.setdefault('csrf',secrets.token_urlsafe(32)); u=me()
-        return jsonify(user=user_json(u) if u else None,csrf=ctx().session['csrf'],ai_available=bool(settings['AI_URL'] and settings['AI_MODEL']),trial_credits=settings['TRIAL_CREDITS'])
+        return jsonify(user=user_json(u) if u else None,csrf=ctx().session['csrf'],
+                       ai_available=bool(dialogue_ready),
+                       market_ai_available=bool(settings['AI_URL'] and settings['AI_MODEL']),
+                       trial_credits=settings['TRIAL_CREDITS'])
     @route('/api/register','POST')
     def register():
         d=body(); email=field(d,'email',254).lower(); name=field(d,'name',80); pw=field(d,'password',128); role=field(d,'role',20)

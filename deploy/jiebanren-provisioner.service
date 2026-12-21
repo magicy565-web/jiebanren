@@ -1,0 +1,24 @@
+[Unit]
+Description=Jiebanren OpenMausBot Fleet connector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=jiebanren-omb
+Group=jiebanren-omb
+WorkingDirectory=/opt/jiebanren
+EnvironmentFile=/etc/jiebanren/provisioner.env
+ExecStart=/usr/bin/node /opt/jiebanren/provisioner/service.mjs
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jiebanren-provisioner
+TimeoutStopSec=120s
+
+[Install]
+WantedBy=multi-user.target

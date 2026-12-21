@@ -1,7 +1,14 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
-const {evaluate,total,lines}=require('./web/factory/offer-model.js')
+// offer-model.js is shipped as a classic browser script.  The project uses
+// package-level ESM, so requiring that .js file from this CommonJS test yields
+// an empty namespace in current Node versions.  Evaluate the same source with
+// its small CommonJS export shim instead of changing the browser asset format.
+const offerModule={exports:{}}
+const offerSource=fs.readFileSync(__dirname+'/web/factory/offer-model.js','utf8')
+new Function('module','exports',offerSource)(offerModule,offerModule.exports)
+const {evaluate,total,lines}=offerModule.exports
 const item={qty:600,unit:'件',lead:30}
 const bid={qty:'600',unit:'件',moq:100,capacity:1000,days:30,price:'2.15',product:'测试餐盘',currency:'USD',factory:'测试',basis:'出厂价',internal:'不得导出'}
 assert.deepEqual(evaluate(bid,item),{amount:'1,290.00',issues:[]})

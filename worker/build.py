@@ -22,6 +22,12 @@ def build(root):
             media += '; charset=utf-8'
         assets['/' + name.as_posix()] = [media,b64encode(gzip.compress(file.read_bytes(),compresslevel=5,mtime=0)).decode()]
     code = (root/'worker/index.js').read_text(encoding='utf-8')
+    code = code.replace('/*NATIVE_AGENT*/', (root/'worker/native-agent.js').read_text(encoding='utf-8'))
+    code = code.replace('/*NATIVE_GATEWAY*/', (root/'worker/native-gateway.js').read_text(encoding='utf-8'))
+    code = code.replace('/*ONBOARDING_API*/', (root/'worker/onboarding.js').read_text(encoding='utf-8'))
+    code = code.replace('/*BUSINESS_API*/', (root/'worker/business-api.js').read_text(encoding='utf-8'))
+    schema = (root/'provisioner/plan-schema.mjs').read_text(encoding='utf-8')
+    code = code.replace('/*PLAN_SCHEMA*/', schema.replace('export function validatePlan(', 'function validatePlan('))
     code = code.replace('/*SPACE_CONTRACT*/null',json.dumps(CONTRACT,ensure_ascii=False))
     code = code.replace('/*SITE_FILES*/null',json.dumps(assets,separators=(',',':')))
     (out/'server').mkdir(exist_ok=True)
