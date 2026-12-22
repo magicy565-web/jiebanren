@@ -79,3 +79,34 @@ summary{font-weight:600;color:var(--deep);overflow-wrap:anywhere}
  body:has(.layout .take) nav{display:none}
 }
 @media(max-width:395px){.scope>.flex{gap:10px}.scope .act svg{display:none}.scope .act{padding-inline:7px}.scopeTab{font-size:13px}.formgrid{grid-template-columns:1fr}.filter>.flex{gap:4px}.filter .select select{padding-right:24px}.filter .select svg{right:6px}.filter .saved{padding-inline:8px}.choices .choice{padding:10px;gap:8px}.body{padding:14px}.listingdata{padding:9px}}
+
+/* Product benchmark pass. Keep the visual language quiet, dense and task-first. */
+html{--ink:#172b27;--green:#0b765d;--deep:#075743;--muted:#687a73;--stroke:#dce7e1;--mint:#e2f2ea;background:#f5f7f5}
+header{background:rgba(255,255,255,.92);backdrop-filter:blur(18px);box-shadow:0 1px 0 rgba(15,54,43,.04)}
+.bar{height:68px;gap:clamp(18px,3vw,42px)}
+.brand{letter-spacing:.2px;font-size:21px}
+main{padding-top:24px}
+.hero{min-height:238px;padding:30px 3.5%;border-radius:22px;background:linear-gradient(105deg,#e8f7f1 0%,#d7f0e6 55%,#cbe8df 100%);box-shadow:0 14px 34px rgba(16,67,52,.08)}
+.hero:before{left:37%;opacity:.46}
+.hero:after{background:linear-gradient(90deg,#e8f7f1 0%,#dcf3ebc7 35%,#d4efe800 69%)}
+.hero h1{font-size:34px;letter-spacing:-.035em;color:#123e34}
+.hero p{color:#46675d}
+.search{box-shadow:0 8px 24px rgba(23,73,58,.1)}
+.filter{margin:20px 0 16px}
+.pill{border:1px solid transparent}.pill.on{box-shadow:0 4px 14px rgba(11,118,93,.16)}
+.grid{gap:20px}
+.card{border-radius:18px;box-shadow:0 5px 16px rgba(20,49,41,.045);border-color:#dfe8e3}
+.card:hover{box-shadow:0 14px 28px rgba(20,49,41,.1);transform:translateY(-3px)}
+.photo{background:#dff2eb}
+.body{padding:18px 19px 16px;gap:11px}
+.body h2{letter-spacing:-.025em}
+.listingdata{background:#f2f8f5;border:1px solid #e5efea}
+.foot .act{border-radius:10px;box-shadow:0 4px 12px rgba(11,118,93,.13)}
+.empty{border-style:solid;min-height:270px;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(20,49,41,.03)}
+@media(max-width:760px){
+ .hero{min-height:246px;padding:22px 16px 16px;border-radius:18px}
+ .hero h1{font-size:27px;letter-spacing:-.03em}
+ .hero:before{left:18%;opacity:.22}
+ .filter{margin:15px 0 17px}
+ .card{border-radius:17px}
+}
