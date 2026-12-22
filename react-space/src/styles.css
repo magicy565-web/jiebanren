@@ -1244,6 +1244,31 @@ html.jbr-space-app main#main {
   }
 }
 
+/* Product benchmark pass. The workspace uses a quiet operating surface with clear task hierarchy. */
+.vc-shell{
+  --vc-sidebar:#f7faf8;--vc-sidebar-border:#dce7e1;--vc-border:#dce7e1;--vc-muted:#687a73;
+  --vc-text:#172b27;--vc-soft:#eef5f1;--vc-accent:#075743;--vc-green:#0b765d;
+  background:#f5f7f5;
+}
+.vc-sidebar{width:272px;padding:16px 14px 14px;background:var(--vc-sidebar);border-right-color:var(--vc-sidebar-border)}
+.vc-brand{color:#123e34;font-size:16px}.vc-brand-mark{width:30px;height:30px;background:#075743;border-radius:10px}
+.vc-new-chat{min-height:42px;border-color:#cfe1d8;color:#123e34;box-shadow:0 3px 12px rgba(20,67,52,.06)}
+.vc-history-item{border-radius:10px;padding:10px 11px;color:#5f716a}.vc-history-item:hover,.vc-history-item.is-active{background:#e4f2eb;color:#075743}
+.vc-main{background:#f5f7f5}.vc-header{min-height:70px;padding-inline:clamp(18px,3.4vw,42px);border-bottom-color:#dce7e1;background:rgba(255,255,255,.9)}
+.vc-header h1{color:#172b27;font-size:17px}.vc-header-kicker{color:#6c7d75}.vc-header-kicker svg{color:#0b765d}
+.vc-status{background:#edf4f0;color:#5c7168}.vc-status.is-ready{background:#e2f2ea;color:#075743}
+.vc-body{gap:18px;padding:20px clamp(18px,3.4vw,42px);background:#f5f7f5}.vc-body:not(.without-context){grid-template-columns:minmax(0,1fr) minmax(270px,320px)}
+.vc-chat-pane,.vc-context{border:1px solid #dce7e1;border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(20,49,41,.045);overflow:hidden}
+.vc-conversation-frame{background:#fff}.vc-conversation-content{padding:clamp(20px,3vw,38px)}
+.vc-empty{min-height:360px;padding:44px 24px}.vc-empty-mark{background:#e2f2ea;color:#0b765d;box-shadow:none}.vc-empty h2{color:#172b27;font-size:25px;letter-spacing:-.03em}.vc-empty p{color:#687a73}
+.vc-starter{border-color:#dce7e1;background:#f8fbf9;border-radius:13px;color:#3b5b50}.vc-starter:hover{border-color:#9dcbb7;background:#eef8f3}.vc-starter-icon{background:#e2f2ea;color:#0b765d}
+.vc-message{gap:12px;padding-block:13px}.vc-message-bubble{border-radius:14px;border-color:#dce7e1;background:#f8fbf9;color:#172b27;box-shadow:none}.vc-message-user .vc-message-bubble{background:#e2f2ea;border-color:#c5e3d4;color:#123e34}
+.vc-message-avatar-agent{background:#075743;color:#fff}.vc-message-author{color:#687a73}.vc-message-copy{color:#0b765d}
+.vc-composer-wrap{padding:14px 18px 18px;background:#fff;border-top:1px solid #dce7e1}.vc-composer{border-color:#cfe1d8;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(20,67,52,.07)}.vc-composer:focus-within{border-color:#0b765d;box-shadow:0 0 0 3px rgba(11,118,93,.12)}
+.vc-context{padding:18px;background:#f8fbf9}.vc-context-heading h2{color:#172b27;font-size:18px}.vc-context-card{border-color:#dce7e1;border-radius:14px;background:#fff;box-shadow:none}.vc-context-card-accent{background:#eaf6f0;border-color:#cfe7da}.vc-context-card-title{color:#075743}.vc-context-row{border-color:#edf2ef}.vc-context-note,.vc-context-footnote{color:#687a73}
+@media(max-width:860px){.vc-body{padding:14px}.vc-body:not(.without-context){display:block}.vc-context{margin-top:14px}.vc-chat-pane{border-radius:16px}}
+@media(max-width:640px){.vc-shell{grid-template-columns:1fr}.vc-sidebar{position:fixed;z-index:8;inset:0 auto 0 0;width:min(290px,86vw);box-shadow:16px 0 40px rgba(20,49,41,.16)}.vc-header{min-height:62px;padding-inline:15px}.vc-body{padding:9px}.vc-chat-pane{border-radius:14px}.vc-conversation-content{padding:16px 12px}.vc-empty{min-height:300px;padding:32px 16px}.vc-empty h2{font-size:22px}.vc-starter-grid{grid-template-columns:1fr}.vc-composer-wrap{padding:10px 10px 14px}.vc-context{border-radius:14px}.vc-header-actions .vc-status{display:none}}
+
 /* Business API commerce islands embedded in the existing Space shell. */
 .sp-commerce-panel {
   --commerce-border: #e3e9e6;
